@@ -87,8 +87,8 @@ strings = strings.replace(/(<string name="package_name">)[^<]*(<\/string>)/, `$1
 strings = strings.replace(/(<string name="custom_url_scheme">)[^<]*(<\/string>)/, `$1${appId}$2`);
 await writeFile(stringsUrl, strings);
 
-const iconSource = new URL('../assets/bloksi-app-icon.jpg', import.meta.url);
-const icon = sharp(fileURLToPath(iconSource)).extract({ left: 132, top: 132, width: 760, height: 760 });
+const iconSource = new URL('../assets/bloksi-blast-icon.jpg', import.meta.url);
+const icon = sharp(fileURLToPath(iconSource));
 const mipmapSizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 for (const [density, size] of Object.entries(mipmapSizes)) {
   const destination = new URL(`src/main/res/mipmap-${density}/`, androidRoot);
@@ -107,5 +107,5 @@ for (const [density, size] of Object.entries(mipmapSizes)) {
   await writeFile(new URL('ic_launcher_foreground.png', destination), foregroundPng);
 }
 
-const iconResource = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#EAF5FF</color>\n</resources>\n`;
+const iconResource = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#09082B</color>\n</resources>\n`;
 await writeFile(new URL('src/main/res/values/ic_launcher_background.xml', androidRoot), iconResource);

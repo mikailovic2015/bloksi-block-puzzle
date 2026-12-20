@@ -1,4 +1,4 @@
-package com.blocksi.mikail0vic;
+package com.bloksiblast.mikail0vic;
 
 import android.content.ContentValues;
 import android.net.Uri;
