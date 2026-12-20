@@ -6,17 +6,17 @@ const CRYSTALS = [0x53e5ff, 0x6c8cff, 0xc56aff];
 
 function cellMaterials(color, empty = false) {
   const base = new THREE.Color(color);
-  const makeFace = (shade, opacity = 1) => new THREE.MeshStandardMaterial({
+  const makeFace = shade => new THREE.MeshStandardMaterial({
     color: base.clone().multiplyScalar(shade),
     roughness: empty ? 0.58 : 0.27,
     metalness: empty ? 0.04 : 0.13,
-    transparent: empty,
-    opacity,
-    depthWrite: !empty
+    transparent: false,
+    opacity: 1,
+    depthWrite: true
   });
   // BoxGeometry order: +X, -X, +Y, -Y, +Z, -Z.
   return empty
-    ? [makeFace(0.68, 0.48), makeFace(0.86, 0.48), makeFace(1.12, 0.38), makeFace(0.54, 0.48), makeFace(0.76, 0.48), makeFace(0.62, 0.48)]
+    ? [makeFace(0.68), makeFace(0.86), makeFace(1.12), makeFace(0.54), makeFace(0.76), makeFace(0.62)]
     : [makeFace(0.72), makeFace(0.91), makeFace(1.34), makeFace(0.48), makeFace(0.82), makeFace(0.64)];
 }
 
@@ -95,6 +95,7 @@ export class Brick3DView {
     const { w, h, board = [] } = snapshot;
     const offsetX = (w - 1) / 2;
     const offsetZ = (h - 1) / 2;
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x213b59, transparent: false, opacity: 1 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(w + 7, h + 7), new THREE.ShadowMaterial({ color: 0x172b48, opacity: 0.26 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.53;
@@ -119,6 +120,14 @@ export class Brick3DView {
       mesh.userData.cell = { x, y: z, index };
       this.scene.add(mesh);
       this.cellMeshes.push(mesh);
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry),
+        edgeMaterial
+      );
+      edges.position.copy(mesh.position);
+      edges.renderOrder = 2;
+      this.scene.add(edges);
+      this.cellMeshes.push(edges);
       if (Number.isInteger(cell?.gem)) {
         const crystal = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.24, 0),
@@ -138,6 +147,15 @@ export class Brick3DView {
         this.cellMeshes.push(ice);
       }
     }
+    // A single outline marks the full outside perimeter of the connected grid.
+    const perimeter = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 1.08, h)),
+      edgeMaterial
+    );
+    perimeter.position.set(0, 0.04, 0);
+    perimeter.renderOrder = 3;
+    this.scene.add(perimeter);
+    this.cellMeshes.push(perimeter);
     this.scene.userData.boardSize = { w, h };
     this.scene.userData.boardCenter = new THREE.Vector3(0, 0, 0);
     this.resize(true);
