@@ -21,7 +21,7 @@ function zipFiles(files){
 
 export async function exportProject(notify){
   try{
-    const paths=['index.html','style.css','local.js','src/main.js','src/graphics.js','src/pieces.js','src/board.js','src/scoring.js','src/pointer.js','src/audio.js','src/custom.js','src/levels.js','src/package.js'];
+    const paths=['index.html','style.css','local.js','src/main.js','src/viewport.js','src/graphics.js','src/pieces.js','src/board.js','src/scoring.js','src/pointer.js','src/audio.js','src/custom.js','src/levels.js','src/package.js'];
     const files={};
     for(const path of paths){const response=await fetch('./'+path);if(!response.ok)throw new Error(path);files[path]=await response.text()}
     const assets=['./',...paths.filter(path=>path!=='local.js').map(path=>'./'+path)];

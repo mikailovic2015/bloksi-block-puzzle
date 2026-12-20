@@ -6,6 +6,7 @@ import { boardRules } from './board.js';
 import { createAudio } from './audio.js';
 import { custom,createFigureEditor,editorShape } from './custom.js';
 import { exportProject } from './package.js';
+import { viewportState,watchViewport } from './viewport.js';
 
 const legal=(...args)=>boardRules(g).legal(...args);
 const lines=(...args)=>boardRules(g).lines(...args);
@@ -56,6 +57,9 @@ async function diagnostics(){
  }));
  const density=window.devicePixelRatio||1;
  test('Масштаб Canvas · DPR '+density,()=>canvas.width===Math.round(innerWidth*density)&&canvas.height===Math.round(innerHeight*density));
+ const viewport=viewportState();
+ test('Ориентация и класс экрана',()=>['portrait','landscape'].includes(viewport.orientation)&&['phone-portrait','phone-landscape','tablet-portrait','tablet-landscape','ultrawide'].includes(viewport.deviceClass)&&document.documentElement.dataset.orientation===viewport.orientation&&document.body.dataset.deviceClass===viewport.deviceClass);
+ test('Поле · квадратные клетки и safe-area',()=>{const board=document.querySelector('.board'),rect=board?.getBoundingClientRect(),style=getComputedStyle(document.documentElement),square=!board||Math.abs(rect.width/(g?.w||1)-rect.height/(g?.h||1))<1;return Number.isFinite(viewport.ratio)&&viewport.ratio>0&&viewport.boardSize>0&&square&&['--safe-top','--safe-bottom','--safe-left','--safe-right'].every(name=>style.getPropertyValue(name).trim().length>0)});
  const state=event=>({event,points:0,combo:true,chain:0,board:[{ice:true,gem:0}],type:4,value:0,gemCounts:[0,0,0]});
  const line={rows:1,cols:0,ids:new Set()},cross={...line,cols:1};
  test('Крест и прилив очков',()=>resolveMove(state(1),cross,1,0).gain===405&&resolveMove(state(4),line,1,75).gain===130);
@@ -114,7 +118,7 @@ const {openFigureEditor}=createFigureEditor({data,modal,overlay,notify,save,btn,
 let unit=30;
 function draw(){hud();let board=$('.board');board.style.gridTemplateColumns=`repeat(${g.w},1fr)`;board.style.gridTemplateRows=`repeat(${g.h},1fr)`;board.innerHTML=g.board.map((b,i)=>`<div class="cell">${tile(b,i)}</div>`).join('');tray()}
 function tray(){let t=$('.tray');t.innerHTML=g.pieces.map((p,i)=>`<div class="slot" data-i="${i}">${p?shape(p,unit*.95):''}</div>`).join('');for(let slot of t.children){let p=g.pieces[+slot.dataset.i];if(!p)continue;let size=Math.min(unit*1.18,(slot.clientHeight-12)/p.h,(slot.clientWidth-12)/p.w);slot.firstElementChild.outerHTML=shape(p,Math.max(1,size))}}
-function fit(){if(!g)return;let s=$('.boardSpace'),b=$('.board');unit=Math.min((s.clientWidth-8)/g.w,(s.clientHeight-8)/g.h);Object.assign(b.style,{width:unit*g.w+8+'px',height:unit*g.h+8+'px',fontSize:unit+'px'});tray()}
+function fit(){if(!g)return;let s=$('.boardSpace'),b=$('.board'),limit=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--board-size'))||Infinity;unit=Math.min((s.clientWidth-8)/g.w,(s.clientHeight-8)/g.h,(limit-8)/Math.max(g.w,g.h));Object.assign(b.style,{width:unit*g.w+8+'px',height:unit*g.h+8+'px',fontSize:unit+'px'});tray()}
 function resetPreview(){if(!drag)return;for(let el of $('.board').querySelectorAll('.preview,.clear')){if(el.classList.contains('preview'))el.querySelector('.gemBlock')?.remove();el.className='cell'}}
 function cancelDrag(){if(!drag)return;resetPreview();if(drag.frame)cancelAnimationFrame(drag.frame);drag.el.remove();drag.slot.style.opacity='';drag=null}
 app.addEventListener('pointerdown',e=>{let slot=e.target.closest('.slot');if(!slot||busy||drag||!g||g.over||overlay.children.length||e.button!==0)return;let i=+slot.dataset.i,p=g.pieces[i];if(!p)return;e.preventDefault();app.setPointerCapture(e.pointerId);let el=document.createElement('div');el.className='float';el.innerHTML=shape(p,unit);document.body.append(el);drag={p,i,el,slot,id:e.pointerId,touch:e.pointerType!=='mouse',x:null,y:null,ok:false,frame:0,floatX:0,floatY:0};slot.style.opacity='.18';sound('pick');move(e)});
@@ -163,14 +167,16 @@ function resize(){
  canvas.style.width=w+'px';canvas.style.height=h+'px';
  ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);fit();refreshDrag();
 }
+let resizeFrame=0;
+function scheduleResize(){if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize()})}
 function watchDensity(){
  const query=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`);
- query.addEventListener?.('change',()=>{resize();watchDensity()},{once:true});
+ query.addEventListener?.('change',()=>{scheduleResize();watchDensity()},{once:true});
 }
-watchDensity();window.visualViewport?.addEventListener('resize',resize);
+watchDensity();watchViewport((state,turned)=>{if(turned)cancelDrag();scheduleResize()});
 function burst(el,c){if(!data.effects)return;let r=el.getBoundingClientRect();for(let k=0;k<8;k++)particles.push({x:r.x+r.width/2,y:r.y+r.height/2,vx:Math.random()*9-4.5,vy:Math.random()*8-6,color:colors[c][rand(2)],life:1});if(!frame)frame=requestAnimationFrame(animate)}
 function animate(){ctx.clearRect(0,0,innerWidth,innerHeight);particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.27;ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,7*p.life,7*p.life);p.life-=.034}frame=particles.length?requestAnimationFrame(animate):0}
-window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!overlay.children.length)pause()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(overlay.children.length)overlay.querySelector('.round')?.click();else pause()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!overlay.children.length)pause()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(overlay.children.length)overlay.querySelector('.round')?.click();else pause()}});
 document.addEventListener('change',e=>{let k=e.target.id;if(['sound','effects','vibrate'].includes(k)){data[k]=e.target.checked;document.body.classList.toggle('noFX',!data.effects);save();if(!g)document.querySelectorAll('.top button').forEach(b=>b.classList.toggle('off',data[b.dataset.a]===false));if(k==='sound')sound('pick');if(k==='vibrate')buzz(20)}});
 document.addEventListener('click',e=>{
 let b=e.target.closest('[data-a]');if(!b)return;
