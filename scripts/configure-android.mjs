@@ -5,6 +5,7 @@ import sharp from 'sharp';
 const androidRoot = new URL('../android/app/', import.meta.url);
 const config = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 const appId = config.appId;
+const appName = config.appName;
 if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(appId)) {
   throw new Error(`Некорректный Android appId: ${appId}`);
 }
@@ -80,6 +81,8 @@ await writeFile(gradleUrl, gradle);
 
 const stringsUrl = new URL('src/main/res/values/strings.xml', androidRoot);
 let strings = await readFile(stringsUrl, 'utf8');
+strings = strings.replace(/(<string name="app_name">)[^<]*(<\/string>)/, `$1${appName}$2`);
+strings = strings.replace(/(<string name="title_activity_main">)[^<]*(<\/string>)/, `$1${appName}$2`);
 strings = strings.replace(/(<string name="package_name">)[^<]*(<\/string>)/, `$1${appId}$2`);
 strings = strings.replace(/(<string name="custom_url_scheme">)[^<]*(<\/string>)/, `$1${appId}$2`);
 await writeFile(stringsUrl, strings);
