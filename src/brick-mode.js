@@ -28,6 +28,59 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
   let view = null;
   let viewHost = null;
   let returnToGameAllowed = false;
+  let repeatDelay = 0;
+  let repeatTimer = 0;
+  let repeatPointer = null;
+
+  function stopRepeat(pointerId = null) {
+    if (pointerId !== null && repeatPointer !== null && pointerId !== repeatPointer) return;
+    clearTimeout(repeatDelay);
+    clearInterval(repeatTimer);
+    repeatDelay = 0;
+    repeatTimer = 0;
+    repeatPointer = null;
+  }
+
+  function repeatAction(action) {
+    if (action === 'brick-left') game?.move(-1);
+    else if (action === 'brick-right') game?.move(1);
+    else if (action === 'brick-rotate') game?.rotate();
+    else if (action === 'brick-drop') game?.softDrop();
+  }
+
+  function onControlDown(event) {
+    const button = event.target.closest('.brickControls [data-a]');
+    if (!button || !active || !game || game.status !== 'playing' || event.button !== 0) return;
+    const action = button.dataset.a;
+    if (!['brick-left', 'brick-right', 'brick-rotate', 'brick-drop'].includes(action)) return;
+    event.preventDefault();
+    button.dataset.repeatPressedAt = String(Date.now());
+    stopRepeat();
+    repeatPointer = event.pointerId;
+    button.setPointerCapture?.(event.pointerId);
+    repeatAction(action);
+    repeatDelay = setTimeout(() => {
+      repeatTimer = setInterval(() => repeatAction(action), action === 'brick-drop' ? 75 : 105);
+    }, 250);
+  }
+
+  function onControlUp(event) { stopRepeat(event.pointerId); }
+  app.addEventListener('pointerdown', onControlDown);
+  app.addEventListener('pointerup', onControlUp);
+  app.addEventListener('pointercancel', onControlUp);
+  app.addEventListener('lostpointercapture', onControlUp);
+  app.addEventListener('click', event => {
+    if (!event.detail) return;
+    const button = event.target.closest('.brickControls [data-a]');
+    if (!button || !button.dataset.repeatPressedAt) return;
+    const pressedAt = Number(button.dataset.repeatPressedAt);
+    delete button.dataset.repeatPressedAt;
+    if (Date.now() - pressedAt < 900) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  window.addEventListener('blur', () => stopRepeat());
 
   function tearDownView() {
     view?.destroy();
@@ -91,7 +144,7 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
     const snapshot = game.snapshot();
     replayStore.begin(snapshot);
     writeBrick(snapshot);
-    app.innerHTML = `<section class="brickGame"><header class="brickGameHud"><div><b>BRICK</b><span>Рекорд <strong data-brick-record>${game.highScore}</strong></span></div><div class="brickStats"><span>Очки <strong data-brick-score>0</strong></span><span>Линии <strong data-brick-lines>0</strong></span><span>Ходы <strong data-brick-moves>0</strong></span></div><div class="brickGameActions"><button data-a="brick-overview" aria-label="3D обзор">3D</button><button data-a="brick-exit">Меню</button></div></header><div class="brickPlayfield"><div class="brickBoard" role="grid" aria-label="Поле Brick">${snapshot.board.map(() => '<div class="brickCell"></div>').join('')}</div><div class="brickResult" hidden><b></b><button data-a="brick-restart">Ещё раз</button><button data-a="brick-overview">3D-обзор</button></div></div><nav class="brickControls" aria-label="Управление Brick"><button data-a="brick-left" aria-label="Влево">◀</button><button data-a="brick-rotate" aria-label="Повернуть">⟳</button><button data-a="brick-right" aria-label="Вправо">▶</button><button data-a="brick-drop" aria-label="Сбросить фигуру">▼</button></nav><p class="brickHelp">Клавиши ← → · ↑ поворот · пробел — сбросить фигуру</p></section>`;
+    app.innerHTML = `<section class="brickGame"><header class="brickGameHud"><div><b>BRICK</b><span>Рекорд <strong data-brick-record>${game.highScore}</strong></span></div><div class="brickStats"><span>Очки <strong data-brick-score>0</strong></span><span>Линии <strong data-brick-lines>0</strong></span><span>Ходы <strong data-brick-moves>0</strong></span></div><div class="brickGameActions"><button data-a="brick-overview" aria-label="3D обзор">3D</button><button data-a="brick-exit">Меню</button></div></header><div class="brickPlayfield"><div class="brickBoard" role="grid" aria-label="Поле Brick">${snapshot.board.map(() => '<div class="brickCell"></div>').join('')}</div><div class="brickResult" hidden><b></b><button data-a="brick-restart">Ещё раз</button><button data-a="brick-overview">3D-обзор</button></div></div><nav class="brickControls" aria-label="Управление Brick"><button data-a="brick-left" aria-label="Влево">◀</button><button data-a="brick-rotate" aria-label="Повернуть">⟳</button><button data-a="brick-right" aria-label="Вправо">▶</button><button data-a="brick-drop" aria-label="Ускорить спуск">▼</button><button data-a="brick-hard-drop" aria-label="Мгновенно сбросить">⤓</button></nav><p class="brickHelp">← → перемещение · ↑ поворот · удерживайте ▼ для soft drop · пробел / ⤓ — сброс</p></section>`;
     render(snapshot, 'start');
   }
 
@@ -136,7 +189,7 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
 
   function handleKey(event) {
     if (!active || !game || viewHost || event.altKey || event.ctrlKey || event.metaKey) return;
-    const actions = { ArrowLeft: () => game.move(-1), ArrowRight: () => game.move(1), ArrowDown: () => game.step(), ArrowUp: () => game.rotate(), ' ': () => game.drop() };
+    const actions = { ArrowLeft: () => game.move(-1), ArrowRight: () => game.move(1), ArrowDown: () => game.softDrop(), ArrowUp: () => game.rotate(), ' ': () => game.drop() };
     const action = actions[event.key];
     if (action) { event.preventDefault(); action(); }
   }
@@ -158,6 +211,7 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
     moveLeft: () => game?.move(-1),
     moveRight: () => game?.move(1),
     rotate: () => game?.rotate(),
+    softDrop: () => game?.softDrop(),
     drop: () => game?.drop(),
     restart: launch,
     canReturn: () => returnToGameAllowed

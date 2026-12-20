@@ -67,6 +67,22 @@ export class BrickGame {
     } else this.lock();
   }
 
+  softDrop() {
+    if (this.status !== 'playing') return false;
+    if (!this.valid(this.active.x, this.active.y + 1, this.active.coords)) {
+      this.lock();
+      return false;
+    }
+    this.active.y++;
+    this.score++;
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      this.writeHighScore();
+    }
+    this.emit('soft-drop');
+    return true;
+  }
+
   move(dx) {
     if (this.status !== 'playing' || !this.valid(this.active.x + dx, this.active.y, this.active.coords)) return false;
     this.active.x += dx;
