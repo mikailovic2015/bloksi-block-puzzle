@@ -49,7 +49,19 @@ if (source.includes(settingsStart)) {
   source = source.replace(edgeToEdgeCall, settings);
 }
 
+const pluginRegistration = '        registerPlugin(ZipDownloadPlugin.class);';
+const activityStart = '        super.onCreate(savedInstanceState);';
+if (!source.includes(pluginRegistration)) {
+  if (!source.includes(activityStart)) {
+    throw new Error('Не найден onCreate в MainActivity.java для регистрации ZipDownload');
+  }
+  source = source.replace(activityStart, `${pluginRegistration}\n${activityStart}`);
+}
+
 await writeFile(activityUrl, source);
+const pluginTemplate = await readFile(new URL('../android-template/ZipDownloadPlugin.java', import.meta.url), 'utf8');
+const pluginSource = pluginTemplate.replace(/^package\s+[^;]+;/m, `package ${appId};`);
+await writeFile(new URL('ZipDownloadPlugin.java', activityDirectory), pluginSource);
 if (oldActivityUrl.href !== activityUrl.href) {
   const { unlink, rmdir } = await import('node:fs/promises');
   await unlink(oldActivityUrl);

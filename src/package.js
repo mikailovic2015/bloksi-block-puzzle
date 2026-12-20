@@ -1,3 +1,6 @@
+const capacitor=globalThis.Capacitor;
+const ZipDownload=capacitor?.registerPlugin?.('ZipDownload');
+
 function zipFiles(files){
   const encode=value=>new TextEncoder().encode(value),parts=[],directory=[];
   let offset=0;
@@ -35,6 +38,18 @@ export async function exportProject(notify){
     for(const [path,contents] of responses)files[path]=contents;
     const assets=['./',...paths.filter(path=>path!=='local.js').map(path=>'./'+path)];
     files['sw.js']=`const version='bloksi-'+${Date.now()};\nconst assets=${JSON.stringify(assets)};\nconst urls=new Set(assets.map(path=>new URL(path,self.registration.scope).href));\nself.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets))));\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('bloksi-')&&key!==version).map(key=>caches.delete(key))))));\nself.addEventListener('fetch',event=>{if(event.request.method==='GET'&&urls.has(event.request.url))event.respondWith(caches.open(version).then(async cache=>(await cache.match(event.request))||fetch(event.request)))})`;
-    const link=document.createElement('a'),zip=zipFiles(files);link.download='bloksi.zip';link.href=URL.createObjectURL(zip);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);notify('ZIP подготовлен · '+Object.keys(files).length+' файлов');
+    const zip=zipFiles(files);
+    if(capacitor?.isNativePlatform?.()&&ZipDownload){
+      const bytes=new Uint8Array(await zip.arrayBuffer());
+      let binary='';
+      for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+      await ZipDownload.save({filename:'bloksi.zip',data:btoa(binary)});
+      notify('ZIP сохранён в папку «Загрузки» · '+Object.keys(files).length+' файлов');
+      return;
+    }
+    const url=URL.createObjectURL(zip),link=document.createElement('a');
+    link.download='bloksi.zip';link.href=url;link.style.display='none';document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+    notify('Скачивание ZIP началось · '+Object.keys(files).length+' файлов');
   }catch(error){notify('Не удалось собрать архив: '+error.message)}
 }
