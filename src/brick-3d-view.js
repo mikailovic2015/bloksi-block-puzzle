@@ -4,43 +4,20 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 const COLORS = [0x2986ff, 0xff685c, 0x24c990, 0xffb52b, 0xa26cff, 0x34c6dc];
 const CRYSTALS = [0x53e5ff, 0x6c8cff, 0xc56aff];
 
-function bevelledCell(height) {
-  const half = 0.405;
-  const corner = 0.055;
-  const shape = new THREE.Shape();
-  shape.moveTo(-half + corner, -half);
-  shape.lineTo(half - corner, -half);
-  shape.quadraticCurveTo(half, -half, half, -half + corner);
-  shape.lineTo(half, half - corner);
-  shape.quadraticCurveTo(half, half, half - corner, half);
-  shape.lineTo(-half + corner, half);
-  shape.quadraticCurveTo(-half, half, -half, half - corner);
-  shape.lineTo(-half, -half + corner);
-  shape.quadraticCurveTo(-half, -half, -half + corner, -half);
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.055, bevelThickness: 0.055, curveSegments: 4 });
-  geometry.rotateX(-Math.PI / 2);
-  return geometry;
-}
-
-function wellGeometry() {
-  const outer = 0.47;
-  const inner = 0.315;
-  const shape = new THREE.Shape();
-  shape.moveTo(-outer, -outer);
-  shape.lineTo(-outer, outer);
-  shape.lineTo(outer, outer);
-  shape.lineTo(outer, -outer);
-  shape.closePath();
-  const opening = new THREE.Path();
-  opening.moveTo(-inner, -inner);
-  opening.lineTo(inner, -inner);
-  opening.lineTo(inner, inner);
-  opening.lineTo(-inner, inner);
-  opening.closePath();
-  shape.holes.push(opening);
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.62, bevelEnabled: false, curveSegments: 1 });
-  geometry.rotateX(-Math.PI / 2);
-  return geometry;
+function cellMaterials(color, empty = false) {
+  const base = new THREE.Color(color);
+  const makeFace = (shade, opacity = 1) => new THREE.MeshStandardMaterial({
+    color: base.clone().multiplyScalar(shade),
+    roughness: empty ? 0.58 : 0.27,
+    metalness: empty ? 0.04 : 0.13,
+    transparent: empty,
+    opacity,
+    depthWrite: !empty
+  });
+  // BoxGeometry order: +X, -X, +Y, -Y, +Z, -Z.
+  return empty
+    ? [makeFace(0.68, 0.48), makeFace(0.86, 0.48), makeFace(1.12, 0.38), makeFace(0.54, 0.48), makeFace(0.76, 0.48), makeFace(0.62, 0.48)]
+    : [makeFace(0.72), makeFace(0.91), makeFace(1.34), makeFace(0.48), makeFace(0.82), makeFace(0.64)];
 }
 
 export class Brick3DView {
@@ -116,17 +93,11 @@ export class Brick3DView {
     }
     this.cellMeshes = [];
     const { w, h, board = [] } = snapshot;
-    const maxSide = Math.max(w, h);
     const offsetX = (w - 1) / 2;
     const offsetZ = (h - 1) / 2;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.42, 0.34, h + 0.42), new THREE.MeshStandardMaterial({ color: 0x203553, roughness: 0.48, metalness: 0.12 }));
-    base.position.set(0, -0.65, 0);
-    base.receiveShadow = true;
-    this.scene.add(base);
-    this.cellMeshes.push(base);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(w + 7, h + 7), new THREE.ShadowMaterial({ color: 0x172b48, opacity: 0.26 }));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.83;
+    floor.position.y = -0.53;
     floor.receiveShadow = true;
     this.scene.add(floor);
     this.cellMeshes.push(floor);
@@ -135,12 +106,14 @@ export class Brick3DView {
       const z = Math.floor(index / w);
       const cell = board[index];
       const filled = Boolean(cell);
-      const blockHeight = cell?.active ? 0.88 : 0.98;
+      const blockHeight = cell?.active ? 1.02 : 1.08;
+      const cellHeight = filled ? blockHeight : 0.8;
       const mesh = new THREE.Mesh(
-        filled ? bevelledCell(blockHeight) : wellGeometry(),
-        new THREE.MeshStandardMaterial({ color: filled ? (COLORS[cell.color % COLORS.length] || COLORS[0]) : 0x7189aa, roughness: filled ? 0.27 : 0.6, metalness: filled ? 0.16 : 0.08 })
+        new THREE.BoxGeometry(1, cellHeight, 1),
+        cellMaterials(filled ? (COLORS[cell.color % COLORS.length] || COLORS[0]) : 0x91aaca, !filled)
       );
-      mesh.position.set(x - offsetX, filled ? -0.46 : -0.48, z - offsetZ);
+      // Every cell shares the same bottom plane and exactly meets its neighbors.
+      mesh.position.set(x - offsetX, -0.5 + cellHeight / 2, z - offsetZ);
       mesh.castShadow = Boolean(cell);
       mesh.receiveShadow = true;
       mesh.userData.cell = { x, y: z, index };
@@ -151,25 +124,20 @@ export class Brick3DView {
           new THREE.OctahedronGeometry(0.24, 0),
           new THREE.MeshPhysicalMaterial({ color: CRYSTALS[cell.gem % CRYSTALS.length], roughness: 0.12, metalness: 0.18, transmission: 0.25, transparent: true, opacity: 0.94, clearcoat: 1 })
         );
-        crystal.position.set(x - offsetX, cell ? (cell.active ? 0.68 : 0.78) : 0.3, z - offsetZ);
+        crystal.position.set(x - offsetX, (cell ? (cell.active ? 0.52 : 0.58) : 0.3) + 0.27, z - offsetZ);
         crystal.userData.cell = { x, y: z, index };
         crystal.castShadow = true;
         this.scene.add(crystal);
         this.cellMeshes.push(crystal);
       }
       if (cell?.ice) {
-        const ice = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.96, 0.92), new THREE.MeshPhysicalMaterial({ color: 0xb8f5ff, roughness: 0.14, transmission: 0.45, transparent: true, opacity: 0.24 }));
+        const ice = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.02, 0.98), new THREE.MeshPhysicalMaterial({ color: 0xb8f5ff, roughness: 0.14, transmission: 0.45, transparent: true, opacity: 0.2, depthWrite: false }));
         ice.position.set(x - offsetX, 0.02, z - offsetZ);
         ice.userData.cell = { x, y: z, index };
         this.scene.add(ice);
         this.cellMeshes.push(ice);
       }
     }
-    const grid = new THREE.GridHelper(maxSide + 0.3, maxSide + 1, 0x6e8db9, 0x54739f);
-    grid.position.y = -0.475;
-    if (w !== h) grid.scale.set(w / maxSide, 1, h / maxSide);
-    this.scene.add(grid);
-    this.cellMeshes.push(grid);
     this.scene.userData.boardSize = { w, h };
     this.scene.userData.boardCenter = new THREE.Vector3(0, 0, 0);
     this.resize(true);
