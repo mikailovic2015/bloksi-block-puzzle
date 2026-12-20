@@ -29,7 +29,7 @@ function zipFiles(files){
 
 export async function exportProject(notify){
   try{
-    const paths=['index.html','style.css','local.js','src/main.js','src/viewport.js','src/graphics.js','src/pieces.js','src/board.js','src/scoring.js','src/pointer.js','src/audio.js','src/custom.js','src/levels.js','src/package.js','src/brick-mode.css','src/brick-mode.js','src/brick-3d-view.js','src/brick-replay-store.js','src/vendor/three.module.js','src/vendor/OrbitControls.js','src/vendor/THREE-LICENSE.txt'];
+    const paths=['index.html','style.css','local.js','src/main.js','src/viewport.js','src/graphics.js','src/pieces.js','src/board.js','src/scoring.js','src/pointer.js','src/audio.js','src/custom.js','src/levels.js','src/package.js','src/brick-mode.css','src/brick-mode.js','src/brick-game.js','src/brick-3d-view.js','src/brick-replay-store.js','src/vendor/three.module.js','src/vendor/three.core.js','src/vendor/OrbitControls.js','src/vendor/THREE-LICENSE.txt'];
     const files={};
     const responses=await Promise.all(paths.map(async path=>{const response=await fetch('./'+path);if(!response.ok)throw new Error(path+' ('+response.status+')');return [path,await response.text()]}));
     for(const [path,contents] of responses)files[path]=contents;

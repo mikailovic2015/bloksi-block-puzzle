@@ -1,15 +1,33 @@
 import { Brick3DView } from './brick-3d-view.js';
+import { BrickGame } from './brick-game.js';
 
-function escapeText(value) {
+function safeText(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 
-export function createBrickMode({ app, replayStore, startGame, exitToMenu, onCell = () => {} }) {
+function savedBrick() {
+  try {
+    const data = JSON.parse(localStorage.getItem('bloksi:brick:v1') || 'null');
+    return data && data.version === 1 ? data.last || null : null;
+  } catch { return null; }
+}
+
+function writeBrick(snapshot) {
+  try {
+    localStorage.setItem('bloksi:brick:v1', JSON.stringify({ version: 1, last: snapshot }));
+  } catch {}
+}
+
+function savedBrickRecord() {
+  try { return Math.max(0, Number(localStorage.getItem('bloksi:brick:v1:record')) || 0); } catch { return 0; }
+}
+
+export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {} }) {
+  let game = null;
   let active = false;
-  let live = null;
   let view = null;
   let viewHost = null;
-  let last = replayStore.getLast();
+  let returnToGameAllowed = false;
 
   function tearDownView() {
     view?.destroy();
@@ -18,56 +36,78 @@ export function createBrickMode({ app, replayStore, startGame, exitToMenu, onCel
     viewHost = null;
   }
 
+  function save(snapshot, event = 'move') {
+    writeBrick(snapshot);
+    replayStore.record(snapshot, event);
+  }
+
   function showHome() {
     tearDownView();
+    game?.destroy();
+    game = null;
     active = false;
-    live = null;
-    last = replayStore.getLast();
+    returnToGameAllowed = false;
     document.body.classList.remove('playing', 'brickPlaying', 'brickReviewing', 'brickIs3d');
-    const snapshot = last?.game;
-    const when = last?.updatedAt ? new Date(last.updatedAt).toLocaleString('ru-RU') : '';
-    const state = snapshot?.status === 'win' ? 'Победа' : snapshot?.status === 'game-over' ? 'Игра окончена' : 'Партия сохранена';
-    const summary = snapshot ? `<div class="brickSaved"><b>${escapeText(state)}</b><span>${escapeText(when)} · ${snapshot.w}×${snapshot.h}</span><span>${snapshot.moves || 0} ходов · ${snapshot.points || 0} очков</span></div>` : '<div class="brickSaved">Здесь появится 3D-обзор после первой партии.</div>';
-    app.innerHTML = `<section class="brickHome"><div class="brickBrand">BRICK</div><h1>Brick 2D / 3D</h1><p>Сыграйте партию в привычном виде и переключитесь на объёмный обзор в любой момент.</p><button class="brickAction" data-a="brick-new">Новая партия</button><button class="brickAction secondary" data-a="brick-review" ${snapshot ? '' : 'disabled'}>3D-обзор последней партии</button>${summary}<button class="brickTextButton" data-a="brick-exit">Обычные режимы</button></section>`;
+    const last = savedBrick();
+    const summary = last
+      ? `<div class="brickSaved"><b>${last.status === 'game-over' ? 'Игра окончена' : 'Последняя партия'}</b><span>${last.lines || 0} линий · ${last.points || 0} очков</span><span>Рекорд Brick: ${savedBrickRecord()}</span></div>`
+      : '<div class="brickSaved">Собирай падающие фигуры и очищай горизонтальные линии.</div>';
+    app.innerHTML = `<section class="brickHome"><div class="brickBrand">BRICK · FALLING BLOCKS</div><h1>Brick 2D / 3D</h1><p>Отдельный режим с падающими фигурами, собственными правилами и рекордом.</p><button class="brickAction" data-a="brick-new">Новая партия</button><button class="brickAction secondary" data-a="brick-review" ${last ? '' : 'disabled'}>3D-обзор последней партии</button>${summary}<button class="brickTextButton" data-a="brick-exit">Обычные режимы</button></section>`;
   }
 
-  function gameStarted(snapshot) {
-    active = true;
-    live = snapshot;
-    document.body.classList.add('brickPlaying');
-    replayStore.begin(snapshot);
-  }
-
-  function gameUpdated(snapshot, event = 'move') {
+  function render(snapshot, event = 'move') {
     if (!active) return;
-    live = snapshot;
-    replayStore.record(snapshot, event);
+    save(snapshot, event);
+    const grid = app.querySelector('.brickBoard');
+    if (grid) {
+      grid.innerHTML = snapshot.board.map(cell => `<div class="brickCell${cell ? ` filled c${cell.color}` : ''}${cell?.active ? ' active' : ''}"></div>`).join('');
+      app.querySelector('[data-brick-score]').textContent = snapshot.points;
+      app.querySelector('[data-brick-lines]').textContent = snapshot.lines;
+      app.querySelector('[data-brick-record]').textContent = game.highScore;
+      app.querySelector('[data-brick-moves]').textContent = snapshot.moves;
+    }
     if (view) view.setSnapshot(snapshot);
   }
 
-  function gameFinished(snapshot, status) {
+  function end(snapshot, status) {
     if (!active) return;
-    live = { ...snapshot, status };
-    replayStore.finish(live, status);
-    if (view) view.setSnapshot(live);
+    save({ ...snapshot, status }, status);
+    if (view) view.setSnapshot(snapshot);
+    const result = app.querySelector('.brickResult');
+    if (result) {
+      result.hidden = false;
+      result.querySelector('b').textContent = `Игра окончена · ${snapshot.points} очков`;
+    }
   }
 
-  function showOverview(snapshot = live || replayStore.getLast()?.game) {
-    if (!snapshot) {
-      showHome();
-      return;
-    }
+  function launch() {
     tearDownView();
-    document.body.classList.add('brickReviewing');
+    game?.destroy();
+    active = true;
+    returnToGameAllowed = true;
+    document.body.classList.add('playing', 'brickPlaying');
+    document.body.classList.remove('brickReviewing', 'brickIs3d');
+    game = new BrickGame({ onChange: render, onEnd: end });
+    const snapshot = game.snapshot();
+    replayStore.begin(snapshot);
+    writeBrick(snapshot);
+    app.innerHTML = `<section class="brickGame"><header class="brickGameHud"><div><b>BRICK</b><span>Рекорд <strong data-brick-record>${game.highScore}</strong></span></div><div class="brickStats"><span>Очки <strong data-brick-score>0</strong></span><span>Линии <strong data-brick-lines>0</strong></span><span>Ходы <strong data-brick-moves>0</strong></span></div><div class="brickGameActions"><button data-a="brick-overview" aria-label="3D обзор">3D</button><button data-a="brick-exit">Меню</button></div></header><div class="brickPlayfield"><div class="brickBoard" role="grid" aria-label="Поле Brick">${snapshot.board.map(() => '<div class="brickCell"></div>').join('')}</div><div class="brickResult" hidden><b></b><button data-a="brick-restart">Ещё раз</button><button data-a="brick-overview">3D-обзор</button></div></div><nav class="brickControls" aria-label="Управление Brick"><button data-a="brick-left" aria-label="Влево">◀</button><button data-a="brick-rotate" aria-label="Повернуть">⟳</button><button data-a="brick-right" aria-label="Вправо">▶</button><button data-a="brick-drop" aria-label="Сбросить фигуру">▼</button></nav><p class="brickHelp">Клавиши ← → · ↑ поворот · пробел — сбросить фигуру</p></section>`;
+    render(snapshot, 'start');
+  }
+
+  function showOverview(snapshot = game?.snapshot() || replayStore.getLast()?.game, { canReturn = Boolean(game), title = '' } = {}) {
+    if (!snapshot) return showHome();
+    tearDownView();
+    returnToGameAllowed = canReturn;
+    document.body.classList.add('brickReviewing', 'brickIs3d');
     viewHost = document.createElement('section');
     viewHost.className = 'brickReview';
-    const status = snapshot.status === 'win' ? 'Победа' : snapshot.status === 'game-over' ? 'Игра окончена' : 'Партия';
-    const returnAction = active ? '<button data-a="brick-game">Игра / 2D</button>' : '<button data-a="brick-home">Назад</button>';
-    viewHost.innerHTML = `<header class="brickReviewBar"><div><b>Brick · 3D обзор</b><span>${escapeText(status)} · ${snapshot.w}×${snapshot.h} · ${snapshot.moves || 0} ходов · ${snapshot.points || 0} очков</span></div><div class="brickReviewActions">${returnAction}<button data-a="brick-reset">Сброс камеры</button><button data-a="brick-home">Меню Brick</button></div></header><div class="brickCanvasHost"></div><div class="brickCellHint" aria-live="polite">Поверните доску, прокрутите или коснитесь клетки для проверки 3D hit-test.</div>`;
+    const status = snapshot.status === 'win' ? 'Победа' : snapshot.status === 'game-over' ? 'Игра окончена' : 'Текущая партия';
+    const name = title || (snapshot.mode === 'brick' ? 'Brick' : ['Классика', 'Приключение', 'Кастом'][snapshot.mode] || 'Партия');
+    const returnAction = canReturn ? '<button data-a="brick-game">Вернуться в игру</button>' : '<button data-a="brick-home">Назад</button>';
+    viewHost.innerHTML = `<header class="brickReviewBar"><div><b>${safeText(name)} · 3D обзор</b><span>${status} · ${snapshot.w}×${snapshot.h} · ${snapshot.moves || 0} ходов · ${snapshot.points || 0} очков</span></div><div class="brickReviewActions">${returnAction}<button data-a="brick-reset">Сброс камеры</button><button data-a="brick-exit">Меню</button></div></header><div class="brickCanvasHost"></div><div class="brickCellHint" aria-live="polite">Орбитальный обзор 360° · колесо или pinch — масштаб · R — сброс камеры.</div>`;
     document.body.append(viewHost);
-    document.body.classList.add('brickIs3d');
-    const canvas = viewHost.querySelector('.brickCanvasHost');
-    view = new Brick3DView(canvas, { onCell: cell => onCell(cell, snapshot), onReset: () => notify('Камера сброшена') });
+    view = new Brick3DView(viewHost.querySelector('.brickCanvasHost'), { onCell: cell => onCell(cell, snapshot), onReset: () => notify('Камера сброшена') });
     view.setSnapshot(snapshot);
   }
 
@@ -79,27 +119,28 @@ export function createBrickMode({ app, replayStore, startGame, exitToMenu, onCel
   function returnToGame() {
     tearDownView();
     document.body.classList.remove('brickIs3d', 'brickReviewing');
-    document.body.classList.add('brickPlaying');
-    document.body.classList.add('playing');
+    document.body.classList.toggle('brickPlaying', active);
     app.style.display = '';
-  }
-
-  function launch() {
-    tearDownView();
-    active = true;
-    live = null;
-    last = null;
-    startGame();
   }
 
   function exit() {
     tearDownView();
+    game?.destroy();
+    game = null;
     active = false;
-    live = null;
+    returnToGameAllowed = false;
     document.body.classList.remove('brickPlaying', 'brickReviewing', 'brickIs3d');
     app.style.display = '';
     exitToMenu();
   }
+
+  function handleKey(event) {
+    if (!active || !game || viewHost || event.altKey || event.ctrlKey || event.metaKey) return;
+    const actions = { ArrowLeft: () => game.move(-1), ArrowRight: () => game.move(1), ArrowDown: () => game.step(), ArrowUp: () => game.rotate(), ' ': () => game.drop() };
+    const action = actions[event.key];
+    if (action) { event.preventDefault(); action(); }
+  }
+  document.addEventListener('keydown', handleKey);
 
   return {
     showHome,
@@ -109,9 +150,16 @@ export function createBrickMode({ app, replayStore, startGame, exitToMenu, onCel
     resetCamera: () => view?.resetCamera(),
     exit,
     isActive: () => active,
-    onStart: gameStarted,
-    onState: gameUpdated,
-    onFinish: gameFinished,
-    openSaved: () => showOverview(replayStore.getLast()?.game)
+    onStart: snapshot => { save(snapshot, 'start'); },
+    onState: render,
+    onFinish: end,
+    openSaved: () => showOverview(savedBrick() || replayStore.getLast()?.game, { canReturn: false }),
+    openLast: snapshot => showOverview(snapshot, { canReturn: false }),
+    moveLeft: () => game?.move(-1),
+    moveRight: () => game?.move(1),
+    rotate: () => game?.rotate(),
+    drop: () => game?.drop(),
+    restart: launch,
+    canReturn: () => returnToGameAllowed
   };
 }

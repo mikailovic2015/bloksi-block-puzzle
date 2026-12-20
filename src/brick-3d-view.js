@@ -4,6 +4,24 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 const COLORS = [0x2986ff, 0xff685c, 0x24c990, 0xffb52b, 0xa26cff, 0x34c6dc];
 const CRYSTALS = [0x53e5ff, 0x6c8cff, 0xc56aff];
 
+function bevelledCell(height) {
+  const half = 0.405;
+  const corner = 0.055;
+  const shape = new THREE.Shape();
+  shape.moveTo(-half + corner, -half);
+  shape.lineTo(half - corner, -half);
+  shape.quadraticCurveTo(half, -half, half, -half + corner);
+  shape.lineTo(half, half - corner);
+  shape.quadraticCurveTo(half, half, half - corner, half);
+  shape.lineTo(-half + corner, half);
+  shape.quadraticCurveTo(-half, half, -half, half - corner);
+  shape.lineTo(-half, -half + corner);
+  shape.quadraticCurveTo(-half, -half, -half + corner, -half);
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.045, bevelThickness: 0.045, curveSegments: 3 });
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
 export class Brick3DView {
   constructor(host, { onCell = () => {}, onReset = () => {} } = {}) {
     this.host = host;
@@ -35,8 +53,8 @@ export class Brick3DView {
     this.controls.dampingFactor = 0.075;
     this.controls.enablePan = true;
     this.controls.screenSpacePanning = true;
-    this.controls.minPolarAngle = 0.12;
-    this.controls.maxPolarAngle = Math.PI * 0.48;
+    this.controls.minPolarAngle = 0.015;
+    this.controls.maxPolarAngle = Math.PI - 0.015;
     this.controls.target.set(0, 0, 0);
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -70,23 +88,26 @@ export class Brick3DView {
     const maxSide = Math.max(w, h);
     const offsetX = (w - 1) / 2;
     const offsetZ = (h - 1) / 2;
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.28, 0.42, h + 0.28),
-      new THREE.MeshStandardMaterial({ color: 0x27446f, roughness: 0.48, metalness: 0.08 })
-    );
-    base.position.set(0, -0.26, 0);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.22, h + 0.3), new THREE.MeshStandardMaterial({ color: 0x233d63, roughness: 0.48, metalness: 0.1 }));
+    base.position.set(0, -0.19, 0);
     base.receiveShadow = true;
     this.scene.add(base);
     this.cellMeshes.push(base);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w + 7, h + 7), new THREE.ShadowMaterial({ color: 0x244367, opacity: 0.19 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.31;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+    this.cellMeshes.push(floor);
     for (let index = 0; index < w * h; index++) {
       const x = index % w;
       const z = Math.floor(index / w);
       const cell = board[index];
       const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.91, cell ? 0.58 : 0.07, 0.91),
-        new THREE.MeshStandardMaterial({ color: cell ? (COLORS[cell.color % COLORS.length] || COLORS[0]) : 0x8298b9, roughness: cell ? 0.31 : 0.74, metalness: cell ? 0.12 : 0.02 })
+        bevelledCell(cell ? 0.34 : 0.085),
+        new THREE.MeshStandardMaterial({ color: cell ? (COLORS[cell.color % COLORS.length] || COLORS[0]) : 0x6682a8, roughness: cell ? 0.29 : 0.72, metalness: cell ? 0.14 : 0.05 })
       );
-      mesh.position.set(x - offsetX, cell ? 0.08 : -0.015, z - offsetZ);
+      mesh.position.set(x - offsetX, -0.08, z - offsetZ);
       mesh.castShadow = Boolean(cell);
       mesh.receiveShadow = true;
       mesh.userData.cell = { x, y: z, index };
@@ -97,7 +118,8 @@ export class Brick3DView {
           new THREE.OctahedronGeometry(0.24, 0),
           new THREE.MeshPhysicalMaterial({ color: CRYSTALS[cell.gem % CRYSTALS.length], roughness: 0.12, metalness: 0.18, transmission: 0.25, transparent: true, opacity: 0.94, clearcoat: 1 })
         );
-        crystal.position.set(x - offsetX, 0.58, z - offsetZ);
+        crystal.position.set(x - offsetX, 0.43, z - offsetZ);
+        crystal.userData.cell = { x, y: z, index };
         crystal.castShadow = true;
         this.scene.add(crystal);
         this.cellMeshes.push(crystal);
@@ -105,12 +127,13 @@ export class Brick3DView {
       if (cell?.ice) {
         const ice = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.65, 0.96), new THREE.MeshPhysicalMaterial({ color: 0xb8f5ff, roughness: 0.14, transmission: 0.45, transparent: true, opacity: 0.24 }));
         ice.position.set(x - offsetX, 0.14, z - offsetZ);
+        ice.userData.cell = { x, y: z, index };
         this.scene.add(ice);
         this.cellMeshes.push(ice);
       }
     }
     const grid = new THREE.GridHelper(maxSide + 0.3, maxSide + 1, 0x6e8db9, 0x54739f);
-    grid.position.y = 0.02;
+    grid.position.y = -0.075;
     if (w !== h) grid.scale.set(w / maxSide, 1, h / maxSide);
     this.scene.add(grid);
     this.cellMeshes.push(grid);
