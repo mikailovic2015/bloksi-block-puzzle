@@ -19,13 +19,16 @@ export function viewportState() {
   const ratio = Math.max(width, height) / Math.min(width, height);
   const tablet = Math.min(width, height) >= 600;
   const deviceClass = ratio >= 2.05 ? 'ultrawide' : `${tablet ? 'tablet' : 'phone'}-${orientation}`;
+  const screenRatio = tablet && Math.abs(ratio - 1.6) <= 0.06 ? '16:10' : tablet && Math.abs(ratio - 1.5) <= 0.06 ? '3:2' : 'other';
   const safeWidth = width - 32;
   const safeHeight = height - 32;
-  const boardSize = Math.max(160, Math.min(safeWidth, safeHeight - (orientation === 'portrait' ? Math.min(270, height * .34) : 24)));
+  const availableBoard = Math.min(safeWidth, safeHeight - (orientation === 'portrait' ? Math.min(270, height * .34) : 24));
+  const boardSize = Math.max(160, availableBoard * (screenRatio === '16:10' && orientation === 'portrait' ? .9 : 1));
   const scale = Math.min(1.15, Math.max(.72, Math.min(width / 390, height / 740)));
   const values = {
     '--board-size': `${Math.round(boardSize)}px`,
     '--tray-scale': scale.toFixed(3),
+    '--tray-piece-scale': screenRatio === '16:10' && orientation === 'portrait' ? '1.42' : '1.18',
     '--hud-scale': Math.min(1.2, Math.max(.78, scale * (orientation === 'portrait' ? 1 : 1.04))).toFixed(3),
     '--safe-top': 'env(safe-area-inset-top, 0px)',
     '--safe-bottom': 'env(safe-area-inset-bottom, 0px)',
@@ -35,9 +38,10 @@ export function viewportState() {
   for (const element of [root, document.body]) {
     element.dataset.orientation = orientation;
     element.dataset.deviceClass = deviceClass;
+    element.dataset.screenRatio = screenRatio;
     for (const [name, value] of Object.entries(values)) element.style.setProperty(name, value);
   }
-  return { orientation, deviceClass, width, height, ratio, boardSize };
+  return { orientation, deviceClass, screenRatio, width, height, ratio, boardSize };
 }
 
 export function watchViewport(callback) {
