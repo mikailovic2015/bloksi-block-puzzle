@@ -3,9 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <script>
+    const viewport = document.querySelector('meta[name="viewport"]');
+    const nativeApp = window.Capacitor?.isNativePlatform?.() === true || window.Capacitor?.getPlatform?.() === 'android';
+    if (nativeApp) viewport.content = 'width=device-width,initial-scale=0.5,minimum-scale=0.5,maximum-scale=0.5,user-scalable=no,viewport-fit=cover';
+  </script>
   <meta name="theme-color" content="#eaf6ff">
   <title>Блокси — блок-головоломка</title>
-  <link rel="stylesheet" href="./style.css?v=20261220-20">
+  <link rel="stylesheet" href="./style.css?v=20261220-21">
 </head>
 <body>
   <div id="decor"></div>
@@ -17,10 +22,10 @@
   <script>
     const game = document.createElement('script');
     if (location.protocol === 'file:') {
-      game.src = './local.js?v=20261220-20';
+      game.src = './local.js?v=20261220-21';
     } else {
       game.type = 'module';
-      game.src = './src/main.js?v=20261220-20';
+      game.src = './src/main.js?v=20261220-21';
     }
     document.body.append(game);
   </script>
