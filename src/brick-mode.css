@@ -1,0 +1,20 @@
+.brickHome{box-sizing:border-box;min-height:100%;width:min(680px,100%);margin:auto;padding:clamp(20px,5vw,52px) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.4vh,22px);text-align:center;color:#173052}
+.brickBrand{font-size:clamp(14px,2vw,20px);font-weight:1000;letter-spacing:.34em;color:#168ce1;text-shadow:0 3px 0 #c9eaff}
+.brickHome h1{margin:0;font-size:clamp(32px,7vmin,60px);line-height:1.03;color:#12518c;text-shadow:0 4px 0 #cbeaff}
+.brickHome>p{max-width:48ch;margin:0;color:#55718c;font-size:clamp(15px,2.1vmin,19px);line-height:1.45}
+.brickAction{width:min(440px,100%);min-height:clamp(54px,8vh,72px);border:2px solid #7ec8ff;border-radius:20px;background:linear-gradient(145deg,#37aaff,#087fe0);box-shadow:0 8px 0 #0864b3,0 12px 24px #2c8bd633;color:white;font-size:clamp(17px,2.5vmin,22px);font-weight:900;cursor:pointer}
+.brickAction.secondary{color:#14558b;background:linear-gradient(145deg,#fff,#e6f5ff);box-shadow:0 6px 0 #b2d8f3,0 10px 20px #3377a51c}
+.brickAction:disabled{opacity:.52;filter:grayscale(.35);cursor:not-allowed}
+.brickSaved{box-sizing:border-box;width:min(440px,100%);display:grid;gap:5px;padding:14px 18px;border:1px solid #beddf1;border-radius:16px;background:#f5fbff;color:#52718d;font-size:clamp(13px,1.8vmin,16px)}
+.brickSaved b{color:#1a6399;font-size:1.08em}
+.brickTextButton{border:0;background:transparent;color:#2775ac;font-size:clamp(15px,2vmin,18px);font-weight:800;padding:10px 16px;cursor:pointer}
+body.brickPlaying{overflow:hidden}
+.brickReview{position:fixed;z-index:30;inset:0;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#eaf4ff;color:#173052}
+.brickReviewBar{z-index:1;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:clamp(9px,1.8vmin,16px) clamp(12px,2.3vw,26px);background:linear-gradient(135deg,#f7fcffed,#e2f2ffed);border-bottom:1px solid #b8d7ee;box-shadow:0 3px 14px #426d8920}
+.brickReviewBar>div:first-child{display:grid;gap:3px;min-width:0}.brickReviewBar b{font-size:clamp(17px,2.8vmin,24px);color:#14558b}.brickReviewBar span{font-size:clamp(12px,1.7vmin,15px);color:#58748f}
+.brickReviewActions{display:flex;align-items:center;justify-content:flex-end;gap:clamp(6px,1vw,12px);flex-wrap:wrap}.brickReviewActions button{min-height:clamp(38px,5.4vmin,48px);padding:0 clamp(10px,1.5vw,17px);border:1px solid #9fc8e5;border-radius:13px;background:#fff;color:#1b5c8c;font-family:inherit;font-size:clamp(12px,1.7vmin,16px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #c6dfef}.brickReviewActions button:active{transform:translateY(2px);box-shadow:0 1px 0 #c6dfef}
+.brickCanvasHost{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none}.brick3dCanvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.brickCellHint{padding:8px 14px max(8px,env(safe-area-inset-bottom));text-align:center;color:#55718c;font-size:clamp(11px,1.5vmin,14px);background:#f6fbff}
+#app:has(.brickHome){min-height:100dvh;min-height:100svh}
+@media (max-width:700px){.brickReviewBar{align-items:flex-start;flex-direction:column}.brickReviewActions{width:100%;justify-content:stretch}.brickReviewActions button{flex:1 1 auto}.brickHome{justify-content:flex-start;padding-top:max(28px,env(safe-area-inset-top))}}
+@media (orientation:landscape) and (max-height:560px){.brickHome{padding-top:12px;padding-bottom:12px;gap:9px}.brickHome h1{font-size:clamp(26px,6vmin,42px)}.brickHome>p{font-size:14px}.brickAction{min-height:46px}}
