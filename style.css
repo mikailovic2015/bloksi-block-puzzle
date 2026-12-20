@@ -1,6 +1,7 @@
 
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+html.nativeApp{zoom:.5}
 body{font:700 16px 'Trebuchet MS',Arial,sans-serif;color:#233968;background:radial-gradient(ellipse at 15% 10%,#e6f8ee 0,transparent 34%),radial-gradient(ellipse at 90% 90%,#fff0e8 0,transparent 32%),radial-gradient(ellipse at 50% 40%,#f8fcff 5%,#eaf6ff 48%,#cce5ff);touch-action:manipulation}
 body:before{content:'';position:fixed;inset:0;background-image:linear-gradient(#649ede16 1.5px,transparent 1.5px),linear-gradient(90deg,#649ede16 1.5px,transparent 1.5px);background-size:42px 42px;mask-image:radial-gradient(ellipse,#0002,#000)}
 button,input,select{font:inherit;color:inherit}
