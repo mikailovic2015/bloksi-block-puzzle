@@ -3,6 +3,7 @@
   "appName": "Блокси",
   "webDir": "www",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "zoomEnabled": false
   }
 }

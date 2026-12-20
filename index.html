@@ -2,14 +2,10 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <script>
-    const nativeApp = window.Capacitor?.isNativePlatform?.() === true || window.Capacitor?.getPlatform?.() === 'android';
-    if (nativeApp) document.documentElement.classList.add('nativeApp');
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#eaf6ff">
   <title>Блокси — блок-головоломка</title>
-  <link rel="stylesheet" href="./style.css?v=20261220-22">
+  <link rel="stylesheet" href="./style.css?v=20261220-23">
 </head>
 <body>
   <div id="decor"></div>
@@ -21,10 +17,10 @@
   <script>
     const game = document.createElement('script');
     if (location.protocol === 'file:') {
-      game.src = './local.js?v=20261220-22';
+      game.src = './local.js?v=20261220-23';
     } else {
       game.type = 'module';
-      game.src = './src/main.js?v=20261220-22';
+      game.src = './src/main.js?v=20261220-23';
     }
     document.body.append(game);
   </script>
