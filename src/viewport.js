@@ -20,16 +20,15 @@ export function viewportState() {
   const tablet = Math.min(width, height) >= 600;
   const deviceClass = ratio >= 2.05 ? 'ultrawide' : `${tablet ? 'tablet' : 'phone'}-${orientation}`;
   const screenRatio = tablet && Math.abs(ratio - 1.6) <= 0.06 ? '16:10' : tablet && Math.abs(ratio - 1.5) <= 0.06 ? '3:2' : 'other';
-  const safeWidth = width - 32;
-  const safeHeight = height - 32;
-  const availableBoard = Math.min(safeWidth, safeHeight - (orientation === 'portrait' ? Math.min(270, height * .34) : 24));
-  const boardSize = Math.max(160, availableBoard * (screenRatio === '16:10' && orientation === 'portrait' ? .9 : 1));
-  const scale = Math.min(1.15, Math.max(.72, Math.min(width / 390, height / 740)));
+  const safeWidth = Math.max(1, width - 24);
+  const safeHeight = Math.max(1, height - 24);
+  const boardSize = Math.min(safeWidth, safeHeight);
+  const scale = Math.min(1.08, Math.max(.82, Math.min(width / 430, height / 760)));
   const values = {
     '--board-size': `${Math.round(boardSize)}px`,
     '--tray-scale': scale.toFixed(3),
-    '--tray-piece-scale': screenRatio === '16:10' && orientation === 'portrait' ? '1.42' : '1.18',
-    '--hud-scale': Math.min(1.2, Math.max(.78, scale * (orientation === 'portrait' ? 1 : 1.04))).toFixed(3),
+    '--tray-piece-scale': '1.08',
+    '--hud-scale': Math.min(1, Math.max(.82, scale)).toFixed(3),
     '--safe-top': 'env(safe-area-inset-top, 0px)',
     '--safe-bottom': 'env(safe-area-inset-bottom, 0px)',
     '--safe-left': 'env(safe-area-inset-left, 0px)',
