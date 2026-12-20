@@ -30,7 +30,20 @@ function editorShape(coords,color){
  return {coords:unique.map(([x,y])=>[x-minX,y-minY]),w:maxX-minX+1,h:maxY-minY+1,c:color,custom:true};
 }
 
-function createFigureEditor({data,modal,overlay,notify,save,btn,shape,colors}){
+function shapeKey(coords){
+ const variants=[];
+ for(let turn=0;turn<8;turn++){
+  const transformed=coords.map(([x,y])=>[
+   turn===0?x:turn===1?-x:turn===2?x:turn===3?-x:turn===4?y:turn===5?-y:turn===6?y:-y,
+   turn===0?y:turn===1?y:turn===2?-y:turn===3?-y:turn===4?x:turn===5?x:turn===6?-x:-x
+  ]);
+  const minX=Math.min(...transformed.map(([x])=>x)),minY=Math.min(...transformed.map(([,y])=>y));
+  variants.push(transformed.map(([x,y])=>`${x-minX},${y-minY}`).sort().join(';'));
+ }
+ return variants.sort()[0];
+}
+
+function createFigureEditor({data,modal,overlay,notify,save,btn,shape,colors,existingShapes=[]}){
  let editor={slot:0,color:0,cells:Array(9).fill(false),pointer:null,last:-1};
 
  function openFigureEditor(slot=0){
@@ -77,7 +90,13 @@ function createFigureEditor({data,modal,overlay,notify,save,btn,shape,colors}){
   if(event.target.closest('[data-a="editor-save"]')){
    const cells=editor.cells.flatMap((active,index)=>active?[[index%3,Math.floor(index/3)]]:[]);
    if(!cells.length){notify('Включите хотя бы одну клетку');return;}
-   data.figurePool[editor.slot]=editorShape(cells,editor.color);save();renderFigureEditor();notify('Фигура сохранена в пуле');
+   const candidate=editorShape(cells,editor.color),candidateKey=shapeKey(candidate.coords);
+   if(existingShapes.some(coords=>shapeKey(coords)===candidateKey)){
+    notify('Такая форма уже есть среди стандартных фигур');return;
+   }
+   const duplicateSlot=data.figurePool.findIndex((figure,index)=>index!==editor.slot&&figure&&shapeKey(figure.coords)===candidateKey);
+   if(duplicateSlot!==-1){notify(`Такая форма уже сохранена в слоте ${duplicateSlot+1}`);return;}
+   data.figurePool[editor.slot]=candidate;save();renderFigureEditor();notify('Фигура сохранена в пуле');
   }
  });
  return {openFigureEditor};
