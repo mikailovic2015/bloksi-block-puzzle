@@ -19,7 +19,7 @@ export function viewportState() {
   const ratio = Math.max(width, height) / Math.min(width, height);
   const tablet = Math.min(width, height) >= 600;
   const deviceClass = ratio >= 2.05 ? 'ultrawide' : `${tablet ? 'tablet' : 'phone'}-${orientation}`;
-  const screenRatio = tablet && Math.abs(ratio - 1.6) <= 0.06 ? '16:10' : tablet && Math.abs(ratio - 1.5) <= 0.06 ? '3:2' : 'other';
+  const screenRatio = Math.abs(ratio - 1.6) <= 0.06 ? '16:10' : Math.abs(ratio - 1.5) <= 0.06 ? '3:2' : 'other';
   const safeWidth = Math.max(1, width - 24);
   const safeHeight = Math.max(1, height - 24);
   const boardSize = Math.min(safeWidth, safeHeight);
@@ -27,7 +27,7 @@ export function viewportState() {
   const values = {
     '--board-size': `${Math.round(boardSize)}px`,
     '--tray-scale': scale.toFixed(3),
-    '--tray-piece-scale': '1.08',
+    '--tray-piece-scale': orientation === 'portrait' && Math.abs(ratio - 1.6) <= 0.06 ? '1.16' : '1.08',
     '--hud-scale': Math.min(1, Math.max(.82, scale)).toFixed(3),
     '--safe-top': 'env(safe-area-inset-top, 0px)',
     '--safe-bottom': 'env(safe-area-inset-bottom, 0px)',

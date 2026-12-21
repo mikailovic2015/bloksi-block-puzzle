@@ -1,4 +1,5 @@
 .brickHome{box-sizing:border-box;min-height:100%;width:min(680px,100%);margin:auto;padding:clamp(20px,5vw,52px) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.4vh,22px);text-align:center;color:#173052}
+.brickLang{position:absolute;top:max(12px,var(--safe-top,env(safe-area-inset-top)));right:max(12px,var(--safe-right,env(safe-area-inset-right)))}
 .brickBrand{font-size:clamp(14px,2vw,20px);font-weight:1000;letter-spacing:.34em;color:#168ce1;text-shadow:0 3px 0 #c9eaff}
 .brickHome h1{margin:0;font-size:clamp(32px,7vmin,60px);line-height:1.03;color:#12518c;text-shadow:0 4px 0 #cbeaff}
 .brickHome>p{max-width:48ch;margin:0;color:#55718c;font-size:clamp(15px,2.1vmin,19px);line-height:1.45}

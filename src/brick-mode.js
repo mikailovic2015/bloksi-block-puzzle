@@ -1,5 +1,6 @@
 import { Brick3DView } from './brick-3d-view.js';
 import { BrickGame } from './brick-game.js';
+import { getLanguage } from './i18n.js';
 
 function safeText(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -105,7 +106,7 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
     const summary = last
       ? `<div class="brickSaved"><b>${last.status === 'game-over' ? 'Игра окончена' : 'Последняя партия'}</b><span>${last.lines || 0} линий · ${last.points || 0} очков</span><span>Рекорд Brick: ${savedBrickRecord()}</span></div>`
       : '<div class="brickSaved">Собирай падающие фигуры и очищай горизонтальные линии.</div>';
-    app.innerHTML = `<section class="brickHome"><div class="brickBrand">BRICK · FALLING BLOCKS</div><h1>Brick 2D / 3D</h1><p>Отдельный режим с падающими фигурами, собственными правилами и рекордом.</p><button class="brickAction" data-a="brick-new">Новая партия</button><button class="brickAction secondary" data-a="brick-review" ${last ? '' : 'disabled'}>3D-обзор последней партии</button>${summary}<button class="brickTextButton" data-a="brick-exit">Обычные режимы</button></section>`;
+    app.innerHTML = `<section class="brickHome"><div class="brickBrand">BRICK · FALLING BLOCKS</div><div class="brickLang">${getLanguageButton()}</div><h1>Brick 2D / 3D</h1><p>Отдельный режим с падающими фигурами, собственными правилами и рекордом.</p><button class="brickAction" data-a="brick-new">Новая партия</button><button class="brickAction secondary" data-a="brick-review" ${last ? '' : 'disabled'}>3D-обзор последней партии</button>${summary}<button class="brickTextButton" data-a="brick-exit">Обычные режимы</button></section>`;
   }
 
   function render(snapshot, event = 'move') {
@@ -144,7 +145,7 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
     const snapshot = game.snapshot();
     replayStore.begin(snapshot);
     writeBrick(snapshot);
-    app.innerHTML = `<section class="brickGame"><header class="brickGameHud"><div><b>BRICK</b><span>Рекорд <strong data-brick-record>${game.highScore}</strong></span></div><div class="brickStats"><span>Очки <strong data-brick-score>0</strong></span><span>Линии <strong data-brick-lines>0</strong></span><span>Ходы <strong data-brick-moves>0</strong></span></div><div class="brickGameActions"><button data-a="brick-overview" aria-label="3D обзор">3D</button><button data-a="brick-exit">Меню</button></div></header><div class="brickPlayfield"><div class="brickBoard" role="grid" aria-label="Поле Brick">${snapshot.board.map(() => '<div class="brickCell"></div>').join('')}</div><div class="brickResult" hidden><b></b><button data-a="brick-restart">Ещё раз</button><button data-a="brick-overview">3D-обзор</button></div></div><nav class="brickControls" aria-label="Управление Brick"><button data-a="brick-left" aria-label="Влево">◀</button><button data-a="brick-rotate" aria-label="Повернуть">⟳</button><button data-a="brick-right" aria-label="Вправо">▶</button><button data-a="brick-drop" aria-label="Ускорить спуск">▼</button><button data-a="brick-hard-drop" aria-label="Мгновенно сбросить">⤓</button></nav><p class="brickHelp">← → перемещение · ↑ поворот · удерживайте ▼ для soft drop · пробел / ⤓ — сброс</p></section>`;
+    app.innerHTML = `<section class="brickGame"><header class="brickGameHud"><div><b>BRICK</b><span>Рекорд <strong data-brick-record>${game.highScore}</strong></span></div><div class="brickStats"><span>Очки <strong data-brick-score>0</strong></span><span>Линии <strong data-brick-lines>0</strong></span><span>Ходы <strong data-brick-moves>0</strong></span></div><div class="brickGameActions"><button data-a="brick-overview" aria-label="3D обзор">3D</button>${getLanguageButton()}<button data-a="brick-exit">Меню</button></div></header><div class="brickPlayfield"><div class="brickBoard" role="grid" aria-label="Поле Brick">${snapshot.board.map(() => '<div class="brickCell"></div>').join('')}</div><div class="brickResult" hidden><b></b><button data-a="brick-restart">Ещё раз</button><button data-a="brick-overview">3D-обзор</button></div></div><nav class="brickControls" aria-label="Управление Brick"><button data-a="brick-left" aria-label="Влево">◀</button><button data-a="brick-rotate" aria-label="Повернуть">⟳</button><button data-a="brick-right" aria-label="Вправо">▶</button><button data-a="brick-drop" aria-label="Ускорить спуск">▼</button><button data-a="brick-hard-drop" aria-label="Мгновенно сбросить">⤓</button></nav><p class="brickHelp">← → перемещение · ↑ поворот · удерживайте ▼ для soft drop · пробел / ⤓ — сброс</p></section>`;
     render(snapshot, 'start');
   }
 
@@ -158,7 +159,7 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
     const status = snapshot.status === 'win' ? 'Победа' : snapshot.status === 'game-over' ? 'Игра окончена' : 'Текущая партия';
     const name = title || (snapshot.mode === 'brick' ? 'Brick' : ['Классика', 'Приключение', 'Кастом'][snapshot.mode] || 'Партия');
     const returnAction = canReturn ? '<button data-a="brick-game">Вернуться в игру</button>' : '<button data-a="brick-home">Назад</button>';
-    viewHost.innerHTML = `<header class="brickReviewBar"><div><b>${safeText(name)} · 3D обзор</b><span>${status} · ${snapshot.w}×${snapshot.h} · ${snapshot.moves || 0} ходов · ${snapshot.points || 0} очков</span></div><div class="brickReviewActions">${returnAction}<button data-a="brick-reset">Сброс камеры</button><button data-a="brick-exit">Меню</button></div></header><div class="brickCanvasHost"></div><div class="brickCellHint" aria-live="polite">Орбитальный обзор 360° · колесо или pinch — масштаб · R — сброс камеры.</div>`;
+    viewHost.innerHTML = `<header class="brickReviewBar"><div><b>${safeText(name)} · 3D обзор</b><span>${status} · ${snapshot.w}×${snapshot.h} · ${snapshot.moves || 0} ходов · ${snapshot.points || 0} очков</span></div><div class="brickReviewActions">${getLanguageButton()}${returnAction}<button data-a="brick-reset">Сброс камеры</button><button data-a="brick-exit">Меню</button></div></header><div class="brickCanvasHost"></div><div class="brickCellHint" aria-live="polite">Орбитальный обзор 360° · колесо или pinch — масштаб · R — сброс камеры.</div>`;
     document.body.append(viewHost);
     view = new Brick3DView(viewHost.querySelector('.brickCanvasHost'), { onCell: cell => onCell(cell, snapshot), onReset: () => notify('Камера сброшена') });
     view.setSnapshot(snapshot);
@@ -167,6 +168,11 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
   function notify(message) {
     const hint = viewHost?.querySelector('.brickCellHint');
     if (hint) hint.textContent = message;
+  }
+
+  function getLanguageButton() {
+    const current = getLanguage();
+    return `<div class="languageSwitch" role="group" aria-label="Language">${['ru', 'en'].map(lang => `<button type="button" data-a="language" data-lang="${lang}" aria-pressed="${current === lang}" class="${current === lang ? 'active' : ''}">${lang.toUpperCase()}</button>`).join('')}</div>`;
   }
 
   function returnToGame() {

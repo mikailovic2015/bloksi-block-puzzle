@@ -10,6 +10,7 @@ import { viewportState,watchViewport } from './viewport.js';
 import { createReplayStore } from './brick-replay-store.js';
 import { createBrickMode } from './brick-mode.js';
 import { BrickGame } from './brick-game.js';
+import { getLanguage, initLanguage, toggleLanguage } from './i18n.js';
 
 const legal=(...args)=>boardRules(g).legal(...args);
 const lines=(...args)=>boardRules(g).lines(...args);
@@ -32,10 +33,11 @@ const {sound,buzz}=createAudio(()=>data,canVibrate);
 function notify(s){let t=$('#toast');clearTimeout(noticeTimer);t.textContent=s;noticeTimer=setTimeout(()=>t.textContent='',1450)}
 function best(m,size){return data.scores[m+':'+size]||0}
 function btn(a,label,cls=''){return `<button class="${cls}" data-a="${a}">${label}</button>`}
-function menu(){g=null;busy=false;overlay.innerHTML='';document.body.classList.remove('playing');document.body.classList.toggle('noFX',!data.effects);document.body.classList.toggle('childMode',data.appearance==='child');app.innerHTML=`<header class="top">${btn('records',icon('trophy',27)+'Рекорды')}${['sound',...(canVibrate?['vibrate']:[]),'settings'].map((v,i)=>`<button aria-label="${v==='sound'?'Звук':v==='vibrate'?'Вибрация':'Настройки'}" data-a="${v}" class="${data[v]===false?'off':''}">${icon(v,26)}</button>`).join('')}</header><section class="menu"><div class="appearanceToggle" role="group" aria-label="Вид игры">${btn('appearance:normal','Обычный',data.appearance==='normal'?'active':'')}${btn('appearance:child','Детский',data.appearance==='child'?'active':'')}</div>${logo()}<div class="panel"><div class="label">Размер поля</div><div class="sizes">${sizes.map((s,i)=>{let x=[3,4,5,5,6,4,5][i],y=[3,4,5,5,6,5,4][i];return btn('size:'+s,`<div class="gridIcon" style="grid-template-columns:repeat(${x},1fr);${i===5?'width:70%':i===6?'height:23px;margin:3px 0':''}">${'<i></i>'.repeat(x*y)}</div>${s}`,s===data.size?'active':'')}).join('')}</div><div class="modes">${modes.map((v,i)=>btn(['classic','map','custom'][i],`${art(i)}<span>${v}<small>Рекорд: ${best(i,data.size).toLocaleString('ru-RU')}</small></span>${icon('next',26)}`,'mode '+['blue','purple','mint'][i])).join('')}</div></div><button class="mode brickEntry" data-a="brick-home"><span class="brickEntryMark">BR</span><span>Brick 2D / 3D<small>Отдельная партия · объёмный обзор</small></span>${icon('next',26)}</button>${replayStore.getLast()?.game?btn('last-overview','Последняя партия · 3D','lastReview'):''}${btn('help',icon('help',21)+'Как играть','help')}</section>`}
+function languageButton(){const current=getLanguage();return `<div class="languageSwitch" role="group" aria-label="Выбор языка">${['ru','en'].map(lang=>`<button type="button" data-a="language" data-lang="${lang}" aria-pressed="${current===lang}" class="${current===lang?'active':''}">${lang.toUpperCase()}</button>`).join('')}</div>`}
+function menu(){g=null;busy=false;overlay.innerHTML='';document.body.classList.remove('playing');document.body.classList.toggle('noFX',!data.effects);document.body.classList.toggle('childMode',data.appearance==='child');app.innerHTML=`<header class="top">${btn('records',icon('trophy',27)+'Рекорды')}${languageButton()}${['sound',...(canVibrate?['vibrate']:[]),'settings'].map((v,i)=>`<button aria-label="${v==='sound'?'Звук':v==='vibrate'?'Вибрация':'Настройки'}" data-a="${v}" class="${data[v]===false?'off':''}">${icon(v,26)}</button>`).join('')}</header><section class="menu"><div class="appearanceToggle" role="group" aria-label="Вид игры">${btn('appearance:normal','Обычный',data.appearance==='normal'?'active':'')}${btn('appearance:child','Детский',data.appearance==='child'?'active':'')}</div>${logo()}<div class="panel"><div class="label">Размер поля</div><div class="sizes">${sizes.map((s,i)=>{let x=[3,4,5,5,6,4,5][i],y=[3,4,5,5,6,5,4][i];return btn('size:'+s,`<div class="gridIcon" style="grid-template-columns:repeat(${x},1fr);${i===5?'width:70%':i===6?'height:23px;margin:3px 0':''}">${'<i></i>'.repeat(x*y)}</div>${s}`,s===data.size?'active':'')}).join('')}</div><div class="modes">${modes.map((v,i)=>btn(['classic','map','custom'][i],`${art(i)}<span>${v}<small>Рекорд: ${best(i,data.size).toLocaleString('ru-RU')}</small></span>${icon('next',26)}`,'mode '+['blue','purple','mint'][i])).join('')}</div></div><button class="mode brickEntry" data-a="brick-home"><span class="brickEntryMark">BR</span><span>Brick 2D / 3D<small>Отдельная партия · объёмный обзор</small></span>${icon('next',26)}</button>${replayStore.getLast()?.game?btn('last-overview','Последняя партия · 3D','lastReview'):''}${btn('help',icon('help',21)+'Как играть','help')}</section>`}
 function modal(title,body,close='close'){overlay.innerHTML=`<section class="panel sheet" role="dialog" aria-modal="true"><div class="row"><h2>${title}</h2>${close?btn(close,icon('close'),'round'):''}</div>${body}</section>`;overlay.querySelector('button')?.focus({preventScroll:true})}
 const check=(id,label,val)=>`<label class="row field">${label}<input type="checkbox" id="${id}" ${val?'checked':''}></label>`,num=(id,label,val,min,max)=>`<label class="row field">${label}<input required type="number" id="${id}" value="${val}" min="${min}" max="${max}"></label>`,select=(id,label,arr,val)=>`<label class="row field">${label}<select id="${id}">${arr.map((v,i)=>`<option value="${i}" ${i===val?'selected':''}>${v}</option>`).join('')}</select></label>`;
-function settings(){modal('Настройки',check('sound','Звук',data.sound)+check('effects','Анимации и частицы',data.effects)+(canVibrate?check('vibrate','Вибрация',data.vibrate):'')+(g?'':btn('download','Скачать проект · ZIP','alt')+btn('checks','Проверка игры','alt')+btn('reset','Сбросить прогресс','danger settingsAction'))+btn(g?'pause':'close','Готово','primary settingsAction'),g?'pause':'close')}
+function settings(){modal('Настройки',languageButton()+check('sound','Звук',data.sound)+check('effects','Анимации и частицы',data.effects)+(canVibrate?check('vibrate','Вибрация',data.vibrate):'')+(g?'':btn('download','Скачать проект · ZIP','alt')+btn('checks','Проверка игры','alt')+btn('reset','Сбросить прогресс','danger settingsAction'))+btn(g?'pause':'close','Готово','primary settingsAction'),g?'pause':'close')}
 async function diagnostics(){
  if(g)return;
  const results=[];
@@ -208,6 +210,7 @@ let b=e.target.closest('[data-a]');if(!b)return;
 let [a,v]=b.dataset.a.split(':');
 switch(a){
 case 'download':exportProject(notify);break;
+case 'language':{const selected=b.dataset.lang;if(selected&&selected!==getLanguage())toggleLanguage();document.querySelectorAll('[data-a="language"]').forEach(button=>{const active=button.dataset.lang===getLanguage();button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});break}
 
 case 'size':chooseSize(v,b);break;
 case 'appearance':data.appearance=v==='child'?'child':'normal';save();menu();break;
@@ -244,4 +247,4 @@ case 'brick-hard-drop':brickMode.drop();break;
 case 'brick-restart':brickMode.restart();break;
 case 'brick-exit':brickMode.exit();break;
 case 'close':overlay.innerHTML='';if(g?.over)menu();else fit();break}});
-resize();menu();
+initLanguage();resize();menu();
