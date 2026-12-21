@@ -27,7 +27,7 @@ export function viewportState() {
   const values = {
     '--board-size': `${Math.round(boardSize)}px`,
     '--tray-scale': scale.toFixed(3),
-    '--tray-piece-scale': orientation === 'portrait' && Math.abs(ratio - 1.6) <= 0.06 ? '1.16' : '1.08',
+    '--tray-piece-scale': orientation === 'portrait' && Math.abs(ratio - 1.6) <= 0.06 ? '1.28' : '1.08',
     '--hud-scale': Math.min(1, Math.max(.82, scale)).toFixed(3),
     '--safe-top': 'env(safe-area-inset-top, 0px)',
     '--safe-bottom': 'env(safe-area-inset-bottom, 0px)',
