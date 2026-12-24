@@ -220,6 +220,11 @@ body:not(.childMode) .gridIcon{border-radius:2px}
 .shapeSlot{min-height:72px;padding:7px;background:#edf4ff;box-shadow:0 2px #d2e1f5}
 .shapeSlot .shape{font-size:15px}
 .shapeSlot .muted{font-size:12px}
+.figureLibrary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:48dvh;overflow:auto;padding:2px 3px 8px}
+.figureCard{min-width:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:12px;background:#edf4ff;box-shadow:0 2px #d2e1f5}
+.figureCard .shape{font-size:14px}
+.figureCard small{font-size:11px;color:#617ca6}
+.brickEntryMark>svg{display:block;color:#fff;filter:drop-shadow(0 2px 1px #254f9a)}
 .gemTally{display:inline-flex;gap:7px;margin-left:8px;vertical-align:middle}
 .gemTally{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 9px;margin:5px auto 0}
 .gemTally b{font-size:14px;color:#617ca6}

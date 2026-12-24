@@ -1,7 +1,7 @@
 function custom({data,pendingSize,modal,num,select,check,events,rules,best,$,apply}){
  const c={...data.custom};
  if(pendingSize)[c.w,c.h]=data.size.split('×').map(Number);
- modal('Кастом',`<form id="options">${num('w','Ширина · 6–12',c.w,6,12)+num('h','Высота · 6–12',c.h,6,12)+select('fill','Заполнение',['0%','10%','20%','30%'],c.fill/10)+check('crystals','Кристаллы · +50 очков',c.crystals)+check('combo','Комбо-множитель',c.combo)+num('limit','Ходы · 0 = без лимита',c.limit,0,999)+select('pool','Фигуры',['Базовые','Маленькие','Крупные','Все'],c.pool)+select('event','Событие',events,c.event)}<p id="rule"></p><small id="customBest"></small><button type="button" class="alt" data-a="figure-editor">Редактор фигур · 3×3</button><button class="primary">Начать игру</button></form>`);
+ modal('Кастом',`<form id="options">${num('w','Ширина · 6–12',c.w,6,12)+num('h','Высота · 6–12',c.h,6,12)+select('fill','Заполнение',['0%','10%','20%','30%'],c.fill/10)+check('crystals','Кристаллы · +50 очков',c.crystals)+check('combo','Комбо-множитель',c.combo)+num('limit','Ходы · 0 = без лимита',c.limit,0,999)+select('pool','Фигуры',['Базовые','Маленькие','Крупные','Все'],c.pool)+select('event','Событие',events,c.event)}<p id="rule"></p><small id="customBest"></small><button type="button" class="alt" data-a="figure-viewer">Просмотр фигур</button><button type="button" class="alt" data-a="figure-editor">Редактор фигур · 3×3</button><button class="primary">Начать игру</button></form>`);
  const form=$('#options');
  form.oninput=event=>{
   const selectedEvent=+$('#event').value;
