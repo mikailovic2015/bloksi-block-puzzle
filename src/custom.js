@@ -47,7 +47,8 @@ function createFigureEditor({data,modal,overlay,notify,save,btn,shape,colors,exi
  let editor={slot:0,color:0,cells:Array(9).fill(false),pointer:null,last:-1};
 
  function openFigureEditor(slot=0){
-  editor={slot:Math.max(0,Math.min(5,slot)),color:editor.color||0,cells:Array(9).fill(false),pointer:null,last:-1};
+  while(data.figurePool.length<=slot)data.figurePool.push(null);
+  editor={slot:Math.max(0,slot),color:editor.color||0,cells:Array(9).fill(false),pointer:null,last:-1};
   const saved=data.figurePool[editor.slot];
   if(saved){
    editor.color=Number.isInteger(saved.c)&&colors[saved.c]?saved.c:0;
@@ -60,7 +61,7 @@ function createFigureEditor({data,modal,overlay,notify,save,btn,shape,colors,exi
   const palette=colors.map((color,index)=>`<button type="button" class="swatch ${index===editor.color?'active':''}" style="--swatch:${color[1]}" data-color="${index}" aria-label="Цвет ${index+1}"></button>`).join('');
   const grid=editor.cells.map((active,index)=>`<button type="button" class="editorCell ${active?'on':''}" style="${active?'--cell-color:'+colors[editor.color][1]:''}" data-cell="${index}" aria-label="Клетка ${index+1}"></button>`).join('');
   const slots=data.figurePool.map((figure,index)=>`<button type="button" class="shapeSlot" data-a="edit-slot:${index}" aria-label="Слот ${index+1}">${figure?shape(editorShape(figure.coords,figure.c),18):`<span class="muted">Слот ${index+1}</span>`}</button>`).join('');
-  modal('Редактор фигур · слот '+(editor.slot+1),`<p>Форма ограничена сеткой 3×3. Нажмите или проведите по клеткам, чтобы включить или выключить их.</p><div class="swatches">${palette}</div><div class="editorGrid">${grid}</div><div class="editorTools">${btn('editor-clear','Очистить','alt')}${btn('editor-save','Сохранить фигуру','primary')}</div><h3>Пул фигур</h3><div class="shapeSlots">${slots}</div><p>Сохранённые фигуры будут появляться в кастомной игре.</p>`,'custom');
+  modal('Редактор фигур · слот '+(editor.slot+1),`<p>Форма ограничена сеткой 3×3. Нажмите или проведите по клеткам, чтобы включить или выключить их.</p><div class="swatches">${palette}</div><div class="editorGrid">${grid}</div><div class="editorTools">${btn('editor-clear','Очистить','alt')}${btn('editor-save','Сохранить фигуру','primary')}</div><h3>Пул фигур · ${data.figurePool.length}</h3><div class="shapeSlots">${slots}</div><button type="button" class="alt" data-a="editor-add-slot">＋ Добавить слот</button><p>Сохранённые фигуры будут появляться в кастомной игре.</p>`,'custom');
  }
 
  function toggleCell(index){
@@ -86,6 +87,7 @@ function createFigureEditor({data,modal,overlay,notify,save,btn,shape,colors,exi
  overlay.addEventListener('click',event=>{
   const swatch=event.target.closest('[data-color]');
   if(swatch){editor.color=+swatch.dataset.color;renderFigureEditor();return;}
+  if(event.target.closest('[data-a="editor-add-slot"]')){data.figurePool.push(null);save();openFigureEditor(data.figurePool.length-1);return;}
   if(event.target.closest('[data-a="editor-clear"]')){editor.cells.fill(false);renderFigureEditor();return;}
   if(event.target.closest('[data-a="editor-save"]')){
    const cells=editor.cells.flatMap((active,index)=>active?[[index%3,Math.floor(index/3)]]:[]);

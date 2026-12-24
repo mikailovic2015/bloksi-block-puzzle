@@ -22,7 +22,7 @@ let data=defaults();try{Object.assign(data,JSON.parse(localStorage.getItem(key)|
 const hadSharedGemWallet='gems' in data||Object.values(data.progress||{}).some(level=>level&&'gems' in level);delete data.gems;for(const level of Object.values(data.progress||{}))if(level)delete level.gems;
 if(!['normal','child'].includes(data.appearance))data.appearance='normal';
 if(!['easy','normal','hard','expert'].includes(data.classicDifficulty))data.classicDifficulty='normal';
-if(!Array.isArray(data.figurePool))data.figurePool=Array(6).fill(null);else data.figurePool=Array.from({length:6},(_,i)=>data.figurePool[i]||null);
+if(!Array.isArray(data.figurePool))data.figurePool=Array(6).fill(null);else data.figurePool=data.figurePool.map(figure=>figure||null);
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{notify('Хранилище недоступно — прогресс только в памяти')}}
 if(hadSharedGemWallet)save();
 $('#decor').innerHTML=[[10,23,-16,2,13],[89,23,15,0,23],[2,55,13,4,5],[96,53,-13,1,16],[14,84,15,3,24],[86,85,-12,4,12]].map(([x,y,a,c,k])=>`<div class="scatter" style="left:${x}%;top:${y}%;--a:${a}deg;${paint(c)};font-size:clamp(27px,4.4vw,72px)">${cells(patterns[k]).map(([i,j])=>`<div class="cube" style="grid-area:${j+1}/${i+1};width:1em;height:1em"></div>`).join('')}</div>`).join('')+[[20,40],[77,67],[80,10],[6,73],[91,37],[24,92],[72,89],[21,13]].map(([x,y],i)=>`<b class="spark" style="left:${x}%;top:${y}%;font-size:${i%2?26:40}px">✦</b>`).join('');
