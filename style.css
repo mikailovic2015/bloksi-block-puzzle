@@ -411,3 +411,19 @@ body.playing #app{overflow:hidden}
  .play[data-mode="1"] .objectiveGem b{font-size:clamp(11px,1.25vmin,14px)}
 }
 .play .tray{transform:translateY(-8px)}
+.play .tray{transform:translateY(6px)}
+.score-counting{animation:scoreTick .18s ease-out}
+.game-ending .board{animation:boardLose .95s cubic-bezier(.2,.7,.3,1) both}
+.game-ending .board .cell{animation:cellLose .62s ease-in both;animation-delay:calc(var(--cell-order,0)*7ms)}
+.game-ending .tray .slot{animation:slotLose .7s ease-in both;animation-delay:calc(var(--slot-order,0)*90ms)}
+.game-ending .hud,.game-ending .objective{animation:fadeLose .85s ease-in both}
+.game-winning .board{animation:boardWin .9s cubic-bezier(.2,.8,.2,1) both}
+.game-winning .board .cell{animation:cellWin .65s ease-out both;animation-delay:calc(var(--cell-order,0)*5ms)}
+@keyframes scoreTick{50%{transform:scale(1.09);color:#ff9d2e}}
+@keyframes boardLose{25%{transform:translateX(-5px) rotate(-.4deg)}50%{transform:translateX(5px) rotate(.4deg)}75%{transform:translateX(-2px)}to{transform:scale(.94);filter:grayscale(.72) brightness(.78)}}
+@keyframes cellLose{to{filter:grayscale(.8) brightness(.62);opacity:.62}}
+@keyframes slotLose{to{transform:translateY(12px) scale(.86);opacity:0}}
+@keyframes fadeLose{to{opacity:.48}}
+@keyframes boardWin{50%{transform:scale(1.035);filter:brightness(1.25)}to{transform:scale(1);filter:none}}
+@keyframes cellWin{45%{filter:brightness(1.6);transform:scale(1.06)}to{filter:none;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.score-counting,.game-ending .board,.game-ending .board .cell,.game-ending .tray .slot,.game-ending .hud,.game-ending .objective,.game-winning .board,.game-winning .board .cell{animation-duration:.01ms!important;animation-delay:0ms!important}}
