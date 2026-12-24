@@ -30,10 +30,9 @@ export class Brick3DView {
     this.scene.fog = new THREE.Fog(0xeaf4ff, 28, 70);
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 220);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'default' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = false;
     this.renderer.domElement.className = 'brick3dCanvas';
     this.renderer.domElement.setAttribute('aria-label', '3D обзор игровой доски');
     this.renderer.domElement.style.touchAction = 'none';
@@ -42,28 +41,18 @@ export class Brick3DView {
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x526987, 1.55));
     const key = new THREE.DirectionalLight(0xffffff, 2.7);
     key.position.set(-8, 17, 11);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.near = 0.5;
-    key.shadow.camera.far = 90;
-    key.shadow.camera.left = -16;
-    key.shadow.camera.right = 16;
-    key.shadow.camera.top = 16;
-    key.shadow.camera.bottom = -16;
-    key.shadow.bias = -0.00035;
-    key.shadow.normalBias = 0.025;
-    key.shadow.radius = 5;
+    key.castShadow = false;
     this.scene.add(key);
     this.scene.add(new THREE.AmbientLight(0xc9dcff, 0.32));
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.075;
+    this.controls.enableDamping = false;
     this.controls.enablePan = true;
     this.controls.screenSpacePanning = true;
     this.controls.minPolarAngle = 0.18;
     this.controls.maxPolarAngle = Math.PI - 0.18;
     this.controls.target.set(0, 0, 0);
+    this.controls.addEventListener('change', () => this.render());
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.cellMeshes = [];
@@ -80,7 +69,7 @@ export class Brick3DView {
     };
     window.addEventListener('keydown', this.keyHandler);
     this.resize();
-    this.animate();
+    this.render();
   }
 
   setSnapshot(snapshot) {
@@ -95,11 +84,10 @@ export class Brick3DView {
     const { w, h, board = [] } = snapshot;
     const offsetX = (w - 1) / 2;
     const offsetZ = (h - 1) / 2;
-    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x213b59, transparent: false, opacity: 1 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w + 7, h + 7), new THREE.ShadowMaterial({ color: 0x172b48, opacity: 0.26 }));
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x213b59 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w + 3, h + 3), new THREE.MeshBasicMaterial({ color: 0xdbeaff }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.53;
-    floor.receiveShadow = true;
     this.scene.add(floor);
     this.cellMeshes.push(floor);
     for (let index = 0; index < w * h; index++) {
@@ -109,38 +97,26 @@ export class Brick3DView {
       const filled = Boolean(cell);
       const blockHeight = cell?.active ? 1.02 : 1.08;
       const cellHeight = filled ? blockHeight : 0.8;
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1, cellHeight, 1),
-        cellMaterials(filled ? (COLORS[cell.color % COLORS.length] || COLORS[0]) : 0x91aaca, !filled)
-      );
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.96, cellHeight, 0.96), new THREE.MeshStandardMaterial({ color: filled ? COLORS[cell.color % COLORS.length] || COLORS[0] : 0x91aaca, roughness: filled ? 0.48 : 0.68, metalness: 0.04 }));
       // Every cell shares the same bottom plane and exactly meets its neighbors.
       mesh.position.set(x - offsetX, -0.5 + cellHeight / 2, z - offsetZ);
-      mesh.castShadow = Boolean(cell);
-      mesh.receiveShadow = true;
+      mesh.castShadow = false;
       mesh.userData.cell = { x, y: z, index };
       this.scene.add(mesh);
       this.cellMeshes.push(mesh);
-      const edges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(mesh.geometry),
-        edgeMaterial
-      );
-      edges.position.copy(mesh.position);
-      edges.renderOrder = 2;
-      this.scene.add(edges);
-      this.cellMeshes.push(edges);
       if (Number.isInteger(cell?.gem)) {
         const crystal = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.24, 0),
-          new THREE.MeshPhysicalMaterial({ color: CRYSTALS[cell.gem % CRYSTALS.length], roughness: 0.12, metalness: 0.18, transmission: 0.25, transparent: true, opacity: 0.94, clearcoat: 1 })
+          new THREE.OctahedronGeometry(0.2, 0),
+          new THREE.MeshStandardMaterial({ color: CRYSTALS[cell.gem % CRYSTALS.length], roughness: 0.38, metalness: 0.06 })
         );
         crystal.position.set(x - offsetX, (cell ? (cell.active ? 0.52 : 0.58) : 0.3) + 0.27, z - offsetZ);
         crystal.userData.cell = { x, y: z, index };
-        crystal.castShadow = true;
+        crystal.castShadow = false;
         this.scene.add(crystal);
         this.cellMeshes.push(crystal);
       }
       if (cell?.ice) {
-        const ice = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.02, 0.98), new THREE.MeshPhysicalMaterial({ color: 0xb8f5ff, roughness: 0.14, transmission: 0.45, transparent: true, opacity: 0.2, depthWrite: false }));
+        const ice = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.98, 0.96), new THREE.MeshStandardMaterial({ color: 0xb8f5ff, roughness: 0.42, transparent: true, opacity: 0.25, depthWrite: false }));
         ice.position.set(x - offsetX, 0.02, z - offsetZ);
         ice.userData.cell = { x, y: z, index };
         this.scene.add(ice);
@@ -148,10 +124,7 @@ export class Brick3DView {
       }
     }
     // A single outline marks the full outside perimeter of the connected grid.
-    const perimeter = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 1.08, h)),
-      edgeMaterial
-    );
+    const perimeter = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 1.08, h)), edgeMaterial);
     perimeter.position.set(0, 0.04, 0);
     perimeter.renderOrder = 3;
     this.scene.add(perimeter);
@@ -159,17 +132,19 @@ export class Brick3DView {
     this.scene.userData.boardSize = { w, h };
     this.scene.userData.boardCenter = new THREE.Vector3(0, 0, 0);
     this.resize(true);
+    this.render();
   }
 
   resize(reframe = false) {
     if (!this.host.isConnected) return;
     const width = Math.max(1, this.host.clientWidth);
     const height = Math.max(1, this.host.clientHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     if ((reframe || this.snapshot) && this.snapshot) this.frameBoard();
+    this.render();
   }
 
   frameBoard() {
@@ -208,14 +183,12 @@ export class Brick3DView {
     if (hit) this.onCell(hit.object.userData.cell, this.snapshot);
   }
 
-  animate() {
-    this.frame = requestAnimationFrame(() => this.animate());
-    this.controls.update();
+  render() {
+    if (!this.host.isConnected) return;
     this.renderer.render(this.scene, this.camera);
   }
 
   destroy() {
-    cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.keyHandler);
     this.controls.dispose();

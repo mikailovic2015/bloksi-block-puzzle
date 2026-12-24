@@ -114,7 +114,12 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
     save(snapshot, event);
     const grid = app.querySelector('.brickBoard');
     if (grid) {
-      grid.innerHTML = snapshot.board.map(cell => `<div class="brickCell${cell ? ` filled c${cell.color}` : ''}${cell?.active ? ' active' : ''}"></div>`).join('');
+      const cells = grid.children;
+      for (let i = 0; i < snapshot.board.length; i++) {
+        const cell = snapshot.board[i];
+        const element = cells[i];
+        element.className = `brickCell${cell ? ` filled c${cell.color}` : ''}${cell?.active ? ' active' : ''}`;
+      }
       app.querySelector('[data-brick-score]').textContent = snapshot.points;
       app.querySelector('[data-brick-lines]').textContent = snapshot.lines;
       app.querySelector('[data-brick-record]').textContent = game.highScore;
@@ -151,6 +156,8 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
 
   function showOverview(snapshot = game?.snapshot() || replayStore.getLast()?.game, { canReturn = Boolean(game), title = '' } = {}) {
     if (!snapshot) return showHome();
+    stopRepeat();
+    if (active && canReturn) game?.pause();
     tearDownView();
     returnToGameAllowed = canReturn;
     document.body.classList.add('brickReviewing', 'brickIs3d');
@@ -179,6 +186,7 @@ export function createBrickMode({ app, replayStore, exitToMenu, onCell = () => {
     tearDownView();
     document.body.classList.remove('brickIs3d', 'brickReviewing');
     document.body.classList.toggle('brickPlaying', active);
+    if (active && returnToGameAllowed) game?.resume();
     app.style.display = '';
   }
 
