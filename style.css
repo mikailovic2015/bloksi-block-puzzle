@@ -389,3 +389,11 @@ body.playing #app{overflow:hidden}
 @media (orientation:landscape) and (min-aspect-ratio:2/1){.play{max-width:1800px;margin-inline:auto}.menu{width:min(620px,68vw)}}
 @media (orientation:portrait) and (max-height:700px){.play{grid-template-rows:auto auto minmax(0,1fr) clamp(72px,14dvh,104px);gap:2px}.objective{padding:4px 6px}.tray{padding:4px;gap:4px}.menu{padding-top:clamp(48px,7dvh,60px);gap:7px}.logo{max-height:10dvh}.mode{height:clamp(46px,7dvh,60px)}}
 @media (orientation:portrait){html[data-screen-ratio="16:10"] .play{padding-bottom:max(18px,var(--safe-bottom))}html[data-screen-ratio="16:10"] .boardSpace{transform:translateY(clamp(-14px,-1.2dvh,-6px))}html[data-screen-ratio="16:10"] .hud .score{font-size:clamp(34px,7.2vmin,58px)}html[data-screen-ratio="16:10"] .recordLine{font-size:clamp(13px,2vmin,17px)}html[data-screen-ratio="16:10"] .recordLine b{font-size:clamp(18px,2.7vmin,25px)}html[data-screen-ratio="16:10"] .objectiveGem small{font-size:clamp(11px,1.65vmin,14px)}html[data-screen-ratio="16:10"] .objectiveGem b{font-size:clamp(14px,2vmin,18px)}}
+@media (orientation:landscape){
+ .play .hudCurrent{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left}
+ .play .recordLine{order:0;align-self:flex-start;color:#d99a22;font-weight:700}
+ .play .recordLine::before{content:"♛";display:inline-block;margin-right:5px;color:#d99a22;font-size:1.2em;line-height:0;vertical-align:-.04em}
+ .play .recordLine b{color:#d99a22}
+ .play .hud .score{order:1}
+ .play .tray{flex:.76 1 0}
+}
