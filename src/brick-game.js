@@ -40,6 +40,7 @@ export class BrickGame {
     this.lines = 0;
     this.moves = 0;
     this.status = 'playing';
+    this.paused = false;
     this.spawn();
     this.timer = setInterval(() => this.step(), 720);
     this.emit('start');
@@ -60,7 +61,7 @@ export class BrickGame {
   }
 
   step() {
-    if (this.status !== 'playing') return;
+    if (this.status !== 'playing' || this.paused) return;
     if (this.valid(this.active.x, this.active.y + 1, this.active.coords)) {
       this.active.y++;
       this.emit('fall');
@@ -68,30 +69,25 @@ export class BrickGame {
   }
 
   softDrop() {
-    if (this.status !== 'playing') return false;
+    if (this.status !== 'playing' || this.paused) return false;
     if (!this.valid(this.active.x, this.active.y + 1, this.active.coords)) {
       this.lock();
       return false;
     }
     this.active.y++;
-    this.score++;
-    if (this.score > this.highScore) {
-      this.highScore = this.score;
-      this.writeHighScore();
-    }
     this.emit('soft-drop');
     return true;
   }
 
   move(dx) {
-    if (this.status !== 'playing' || !this.valid(this.active.x + dx, this.active.y, this.active.coords)) return false;
+    if (this.status !== 'playing' || this.paused || !this.valid(this.active.x + dx, this.active.y, this.active.coords)) return false;
     this.active.x += dx;
     this.emit('move');
     return true;
   }
 
   rotate() {
-    if (this.status !== 'playing') return false;
+    if (this.status !== 'playing' || this.paused) return false;
     const coords = rotate(this.active.coords);
     for (const shift of [0, -1, 1, -2, 2]) {
       if (this.valid(this.active.x + shift, this.active.y, coords)) {
@@ -105,14 +101,24 @@ export class BrickGame {
   }
 
   drop() {
-    if (this.status !== 'playing') return;
-    let distance = 0;
+    if (this.status !== 'playing' || this.paused) return;
     while (this.valid(this.active.x, this.active.y + 1, this.active.coords)) {
       this.active.y++;
-      distance++;
     }
-    this.score += distance * 2;
     this.lock();
+  }
+
+  pause() {
+    if (this.status !== 'playing' || this.paused) return;
+    this.paused = true;
+    clearInterval(this.timer);
+    this.timer = 0;
+  }
+
+  resume() {
+    if (this.status !== 'playing' || !this.paused) return;
+    this.paused = false;
+    this.timer = setInterval(() => this.step(), 720);
   }
 
   lock() {
