@@ -9,7 +9,8 @@ function resolveMove(state,l,count,bonus){
   if(Number.isInteger(cell.gem)){gems++;gemsByType[cell.gem]++;state.gemCounts[cell.gem]++}
   state.board[j]=null;
  }
- const gain=count*5+bonus+Math.round(n*50*mult)+cross*(state.event===1?300:150)+(state.mode===2?50*gems:0);
+ let gain=count*5+bonus+Math.round(n*50*mult)+cross*(state.event===1?300:150)+(state.mode===2?50*gems:0);
+ if([0,5].includes((state.points+gain)%10))gain+=1+Math.floor(Math.random()*4);
  state.points+=gain;
  if(state.type>=0)state.value=state.type===3?state.chain:state.value+[gain,n,cross,0,gems,l.cols][state.type];
  return {n,cross,old,gain,ice,gems,gemsByType};
