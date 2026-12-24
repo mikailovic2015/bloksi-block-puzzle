@@ -336,7 +336,7 @@ body:not(.childMode) .board{box-shadow:0 0 0 2px #edfaff,0 0 0 4px #b5d8da,0 5px
 @media(orientation:landscape) and (min-width:601px){.play .sidePanel{gap:16px;width:min(345px,100%)}.play .objective{font-size:21px}.play .objectiveGem small{font-size:15px}.play .objectiveGem b{font-size:18px}.play .tray{border-radius:22px}}
 
 /* Screen-fitted layout: the board uses the main available area and the HUD stays bounded. */
-:root{--board-size:100vmin;--tray-scale:1;--tray-piece-scale:1.08;--hud-scale:1;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px)}
+:root{--board-size:100vmin;--tray-scale:1;--tray-piece-scale:.98;--hud-scale:1;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px)}
 html,body{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
 #app{width:100vw;width:100dvw;height:100vh;height:100dvh;min-width:0;min-height:0;max-width:none;padding:0;overflow:auto;overscroll-behavior:contain}
 body.playing #app{overflow:hidden}
@@ -397,3 +397,10 @@ body.playing #app{overflow:hidden}
  .play .hud .score{order:1}
  .play .tray{flex:.76 1 0}
 }
+/* Keep the record above the score on tablets in portrait and landscape. */
+.play .hudCurrent{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left}
+.play .recordLine{order:0;align-self:flex-start;color:#d99a22;font-weight:700}
+.play .recordLine::before{content:"♛";display:inline-block;margin-right:5px;color:#d99a22;font-size:1.2em;line-height:0;vertical-align:-.04em}
+.play .recordLine b{color:#d99a22}
+.play .hud .score{order:1}
+.play .tray{transform:translateY(-8px)}
