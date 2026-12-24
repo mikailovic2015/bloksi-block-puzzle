@@ -13,7 +13,7 @@ const translations = {
   'Сбросить прогресс': 'Reset progress', 'Сбросить прогресс?': 'Reset progress?',
   'Все рекорды, звёзды и настройки будут удалены.': 'All records, stars, and settings will be deleted.',
   'Удалить всё': 'Delete all', 'Отмена': 'Cancel', 'Понятно': 'Got it',
-  'Поле': 'Board', 'Приключ.': 'Adventure', 'Кастом': 'Custom',
+  'Поле': 'Board', 'Кастом': 'Custom',
   'Без событий': 'No event', 'Двойной крест': 'Double cross', 'Ледяные клетки': 'Icy cells',
   'Гонка комбо': 'Combo rush', 'Прилив очков': 'Score surge', 'Редкие фигуры': 'Rare pieces',
   'Бонус за крест удвоен': 'Cross bonus is doubled',
