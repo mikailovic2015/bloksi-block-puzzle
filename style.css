@@ -403,4 +403,11 @@ body.playing #app{overflow:hidden}
 .play .recordLine::before{content:"♛";display:inline-block;margin-right:5px;color:#d99a22;font-size:1.2em;line-height:0;vertical-align:-.04em}
 .play .recordLine b{color:#d99a22}
 .play .hud .score{order:1}
+@media (orientation:landscape){
+ .play[data-mode="1"] .objective{font-size:clamp(12px,1.45vmin,17px);padding:clamp(5px,.7vmin,8px) clamp(6px,.9vw,10px);gap:4px}
+ .play[data-mode="1"] .objectiveTitle{font-size:clamp(11px,1.25vmin,14px)}
+ .play[data-mode="1"] .objectiveGoals{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(3px,.5vmin,5px)}
+ .play[data-mode="1"] .objectiveGem{grid-template-columns:auto auto;column-gap:3px;padding:4px 2px}
+ .play[data-mode="1"] .objectiveGem b{font-size:clamp(11px,1.25vmin,14px)}
+}
 .play .tray{transform:translateY(-8px)}
