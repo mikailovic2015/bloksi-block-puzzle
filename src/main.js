@@ -219,7 +219,7 @@ case 'sound':case 'vibrate':data[a]=!data[a];save();b.classList.toggle('off',!da
 case 'reset':modal('Сбросить прогресс?', '<p>Все рекорды, звёзды и настройки будут удалены.</p>'+btn('confirm','Удалить всё','danger')+btn('settings','Отмена','alt'),'settings');break;
 case 'confirm':pendingSize=false;data=defaults();save();menu();break;
 case 'help':modal('Как играть','<p>Перетащите фигуру из нижнего лотка на свободные клетки. На сенсорном экране фигура поднимается над пальцем. Отпустите, когда увидите нужную тень.</p><p>Заполните ряд или столбец целиком, чтобы очистить его. Одновременная очистка ряда и столбца даёт бонус за крест. Очищайте линии на ходах подряд для комбо.</p><p>После установки трёх фигур появятся новые. Если ни одна не помещается, игра окончена. Кристаллы собираются при очистке их клеток.</p>'+btn('close','Понятно','primary'));break;
-case 'records':modal('Рекорды','<div class="stat"><b>Поле</b><b>Классика</b><b>Приключ.</b><b>Кастом</b></div>'+[...new Set([...sizes,...Object.keys(data.scores).map(k=>k.split(':')[1])])].map(s=>`<div class="stat"><b>${s}</b>${modes.map((_,i)=>`<span>${best(i,s)}</span>`).join('')}</div>`).join(''));break;
+case 'records':modal('Рекорды','<div class="stat"><b>Поле</b><b>Классика</b><b>Приключение</b><b>Кастом</b></div>'+[...new Set([...sizes,...Object.keys(data.scores).map(k=>k.split(':')[1])])].map(s=>`<div class="stat"><b>${s}</b>${modes.map((_,i)=>`<span>${best(i,s)}</span>`).join('')}</div>`).join(''));break;
 case 'classic':classicMenu();break;
 case 'classic-difficulty':if(difficultyRanges[v]){data.classicDifficulty=v;save();start(0,0,v)}break;
 case 'custom':custom({data,pendingSize,modal,num,select,check,events,rules,best,$,apply(c){pendingSize=false;data.custom=c;save();start(2)}});break;
