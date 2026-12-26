@@ -58,6 +58,7 @@ small{display:block;font-size:14px;font-weight:600}
 .help{color:#526fa1;box-shadow:none;background:none;font-size:17px;padding:6px}
 .sheet{width:min(540px,94vw);padding:24px;max-height:94dvh;overflow:auto;animation:enter .28s both;scrollbar-width:thin}
 .sheet .settingsAction{padding:12px 15px;font-size:16px;margin-top:11px}
+.legalLinks{display:grid;gap:10px;margin:16px 0 4px;text-align:left}.legalLinks a{color:#216db3;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sheet h3{margin:20px 0 12px;text-align:left}
 .muted,.sheet p{color:#617ca6;line-height:1.5}
