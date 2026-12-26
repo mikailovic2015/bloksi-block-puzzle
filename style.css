@@ -417,6 +417,7 @@ body.playing #app{overflow:hidden}
 }
 .play .tray{transform:translateY(-8px)}
 .play .tray{transform:translateY(6px)}
+@media (orientation:portrait){.play{padding-bottom:max(28px,var(--safe-bottom))}.play .tray{transform:translateY(-10px)}}
 .score-counting{animation:scoreTick .18s ease-out}
 .game-ending .board{animation:boardLose .95s cubic-bezier(.2,.7,.3,1) both}
 .game-ending .board .cell{animation:cellLose .62s ease-in both;animation-delay:calc(var(--cell-order,0)*7ms)}
