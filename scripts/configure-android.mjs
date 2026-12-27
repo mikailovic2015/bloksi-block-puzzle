@@ -77,6 +77,10 @@ const gradleUrl = new URL('build.gradle', androidRoot);
 let gradle = await readFile(gradleUrl, 'utf8');
 gradle = gradle.replace(/namespace\s*=\s*"[^"]+"/, `namespace = "${appId}"`);
 gradle = gradle.replace(/applicationId\s+"[^"]+"/, `applicationId "${appId}"`);
+const abiFilters = "        ndk {\n            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'\n        }\n";
+if (!gradle.includes('abiFilters')) {
+  gradle = gradle.replace(/(        minSdkVersion[^\n]*\n)/, `$1${abiFilters}`);
+}
 await writeFile(gradleUrl, gradle);
 
 const stringsUrl = new URL('src/main/res/values/strings.xml', androidRoot);
